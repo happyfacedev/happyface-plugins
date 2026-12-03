@@ -1,121 +1,131 @@
 # spec.json: the explainer format
 
+## Contents
+- Text formats
+- Page fields
+- Question fields
+- Blocks
+- Pictures: compare, flow, bars, chart, custom
+- Build messages
+
 `scripts/build.mjs` checks one JSON spec and writes one self-contained HTML page.
 
-Which text fields format how:
+## Text formats
 
 | Fields | Format |
 | --- | --- |
 | `summary`, `depth`, `html` blocks, `rows[].body` | *html*: `<p>`, `<b>`, `<i>`, `<code>`, `<ul class='ticks'><li>` |
-| `answer`, change `what` / `why` / `before` / `after` / `risk.t`, notes, `items[].t` / `sub`, `checks[].t` / `sub`, `steps`, `list`, `where[].t`, `compare` rows | *md*: `**bold**` and `` `code` `` |
-| everything drawn inside an SVG: `chart`, `bars`, `flow` labels; titles (`q`, `brand`, change `title`) | plain text; backticks show literally |
+| `answer`, change `what` / `why` / `before` / `after` / `risk.t`, notes, `items`, `checks`, `steps`, `list`, `where[].t`, `compare` rows | *md*: `**bold**` and `` `code` `` |
+| picture labels drawn in SVG (`chart`), titles (`q`, `brand`, change `title`), `bars` and `flow` text | plain text |
 
-## Page
+## Page fields
 
 | Key | Required | What it is |
 | --- | --- | --- |
-| `brand` | yes | `{ "name": "Why Leap Years Exist", "sub": "Calendars · numbers computed on this page" }`. The name is 2–5 words; the sub line is facts. |
+| `brand` | yes | `{ "name": "Why Leap Years Exist", "sub": "Calendars · numbers computed on this page" }`. Name: 2–5 words. Sub: facts. In code mode leave `sub` out (the build writes "N files · +A −D") or use `{totals}`, which expands to exactly that. |
 | `title` | no | Browser tab name. Default: `brand.name`. |
-| `answer` | yes | *md*. One or two sentences, ≤ 45 words, that answer everything. Bold ≤ 2 phrases. |
-| `sub1` | no | One short line under the answer (context, not a summary). |
-| `questions` | yes | 3–5, usually 4. See Question. |
-| `appendix` | no | Extra sections after the questions: `[{ "id", "title", "level": "deep", "blocks": [...] }]`. |
-| `sources` | no | `[{ "label", "url", "note" }]`, listed at the end. |
-| `checked` | no | One line on when and how facts were checked. Shown above sources. |
-| `changes`, `others` | code only | See `code-change.md`. Requires `--diff`. In code mode `brand.sub` may be left out (the build writes "N files · +A −D") or contain `{totals}`, which expands to exactly "N files · +A −D", so don't repeat the file count beside it. |
+| `answer` | yes | *md*. One or two sentences, ≤ 45 words, ≤ 2 bold phrases. |
+| `sub1` | no | One short line under the answer: the window or scope, in words anyone reads. |
+| `questions` | yes | 3–5, usually 4. |
+| `appendix` | no | Sections after the questions: `[{ "id", "title", "level": "deep", "blocks": [...] }]`. |
+| `sources` | no | `[{ "label", "url", "note" }]`. `url` is an http(s) link or a `#section`. |
+| `checked` | no | How and when facts were checked. Shown at the foot of every page, with the range and build date. |
+| `range` | code only | `{ "base", "head", "branch" }`, written by the skeleton. Shown at the foot. |
+| `changes`, `others` | code only | See `code-change.md`. Requires `--diff`. |
 
-## Question
+## Question fields
 
 | Key | Required | Rule |
 | --- | --- | --- |
-| `id` | yes | Short, unique: `"why"`. Used as the anchor. |
+| `id` | yes | Short, unique: `"why"`. The anchor. |
 | `q` | yes | The question, ending in `?`. |
-| `color` | yes | `blue`, `violet`, `orange`, `sky`, `plum`, `rose` or `teal`. Use a different one per question. Rose = the problem or risk, teal = the fix or what is known. |
-| `summary` | yes | *html*. Shown in both modes. ≤ 80 words, plain words. |
-| `depth` | yes | *html*. Shown only In depth. The technical explanation. |
-| `pic` | no | A picture shown in both modes. |
-| `deepPic` | no | A second picture shown only In depth. |
-| `blocks` | no | Extra content, in order. Each block may set `"level": "deep"` (In depth only) or `"shallow"` (Summary only), and `"toc": "Title"` to add a rail entry. |
+| `color` | yes | `blue`, `violet`, `orange`, `sky`, `plum`, `rose`, `teal`; one per question. Rose for the problem or risk, teal for the fix or what is known. |
+| `summary` | yes | *html*, ≤ 80 words. Shown in both modes. |
+| `depth` | no | *html*. In depth only, shown under the summary and picture. Adds, never restates. |
+| `pic` | no | One picture, shown in both modes. |
+| `deepPic` | no | A second picture, In depth only, answering a different technical question. |
+| `blocks` | no | Extra content in order. `"level": "deep"` puts a block in the In-depth group; `"shallow"` shows it only in Summary; neither shows it in both. `"toc": "Title"` adds a rail entry. |
+
+How a question renders: lead (summary) → shared picture → shared blocks → one "In depth" group (depth text, deepPic, deep blocks). Summary is therefore an exact prefix of In depth.
 
 ## Blocks
+
+Each block has exactly one of these keys (plus optional `level`, `toc`, `id`). Empty lists are errors.
 
 | Block | Shape |
 | --- | --- |
 | heading | `{ "h3": "What was checked" }` |
-| status list | `{ "items": [{ "chip": "Proven", "tone": "teal", "t": "md title", "sub": "md detail" }] }`. Tones as colors. Use chips for state: Proven/teal, Computed/blue, Reported/teal, Claimed/orange, Disputed/rose, Not yet/rose, or risk levels. |
-| checks | `{ "checks": [{ "state": "passed", "t": "…", "sub": "…" }] }`. States: `passed` (you saw it pass), `reported` (the author says so), `partial` (passes with a caveat: flaky, passes alone, some cases only — say which in `sub`), `failed`, `skipped` (deliberately, say who decided), `not run`. |
-| steps | `{ "steps": [{ "t": "md", "sub": "md" }] }` — numbered, in the question's colour. |
-| plain list | `{ "list": ["md", "md"] }` — small muted bullets, e.g. what nothing covered. |
-| expandable rows | `{ "rows": [{ "title": "…", "meta": "short right label", "body": "html" }] }` — collapsed until clicked. |
+| status list | `{ "items": [{ "chip": "Proven", "tone": "teal", "t": "md title", "sub": "md detail" }] }`. Chips name a state: Proven/teal, Computed/blue, Reported/sky, Claimed/orange, Disputed/rose, Not yet/rose, or a risk level (a `high` chip is drawn solid). |
+| checks | `{ "checks": [{ "state": "passed", "t": "…", "sub": "…" }] }`. `passed`: you saw it pass (say what ran). `reported`: someone else says so (say who, where). `partial`: passes with a caveat (flaky, alone only). `failed`. `skipped`: deliberately, say who decided. `not run`: say why. Passed and failed are drawn solid; reported is blue, never green. |
+| steps | `{ "steps": [{ "t": "md", "sub": "md" }] }`, numbered. |
+| plain list | `{ "list": ["md", "md"] }`, e.g. what nothing covered. |
+| expandable rows | `{ "rows": [{ "title": "…", "meta": "short right label", "body": "html" }] }` |
 | prose | `{ "html": "…" }` |
 | picture | `{ "pic": { … } }` |
-| code only | `{ "overview": true }`, `{ "changes": true }`, `{ "where": [...] }`, `{ "otherFiles": true }` — see `code-change.md`. |
+| code only | `{ "overview": true }`, `{ "changes": true }`, `{ "where": [...] }`, `{ "otherFiles": true }`. See `code-change.md`. |
 
 ## Pictures
 
-Use the built-in kinds first; they lay themselves out and follow the theme. **Labels inside a picture are part of it** (axis labels, values, box text). **Never add a caption line under or beside a picture** (no "Source:", "Illustration of", "drawn to scale"): say it in the question text, and list sources in `sources`.
+Every picture needs a `label`: a sentence saying its takeaway, read by screen readers. Labels inside a picture are part of it; never add a caption line under it ("Source:", "drawn to scale"). Built-in pictures lay themselves out at the width they are shown, so their text stays readable on a phone.
 
-### compare (built in): before → after, or any A → B
+### compare: before → after
 
 ```json
-{ "kind": "compare", "label": "screen-reader description",
-  "left":  { "title": "Version 1.2", "color": "rose", "rows": [{ "t": "md: what you saw", "sub": "md: detail" }] },
-  "right": { "title": "Version 1.3", "color": "teal", "rows": [{ "t": "Results appear at once" }] } }
+{ "kind": "compare", "label": "A repeat search no longer reaches the engine",
+  "left":  { "title": "Before", "color": "rose", "rows": [{ "t": "md: what you saw", "sub": "md: detail" }] },
+  "right": { "title": "After",  "color": "teal", "rows": [{ "t": "Results come from your saved copy" }] } }
 ```
 
-Up to 5 rows a side. Rose for the broken or old side, teal for the fixed or new side.
+Up to 5 rows a side. Stacks vertically on a phone.
 
-### flow (built in): steps joined by arrows
+### flow: steps joined by arrows
 
 ```json
 { "kind": "flow", "label": "…",
-  "steps": [{ "t": "Request", "sub": "search or list" , "color": "blue" }, { "t": "Cache", "sub": "per user", "color": "teal" }, { "t": "Answer", "color": "blue" }],
-  "below": { "index": 1, "t": "Refresh", "sub": "every 5 min", "color": "violet", "dashed": true } }
+  "steps": [{ "t": "Request", "sub": "user + query", "color": "blue" }, { "t": "Cache", "sub": "≤ 5 min old?", "color": "teal" }, { "t": "Answer", "color": "blue" }],
+  "below": { "index": 1, "t": "Search engine", "sub": "only on a miss", "color": "violet", "dashed": true } }
 ```
 
-2–5 steps in one row; `below` hangs one optional box under a step. Box text must be short: about 22 characters for 3 steps, 16 for 4, 12 for 5 (the build warns).
+2–5 steps in a row, turning into a column when narrow. `below` hangs one box under a step. For real branching (two named paths), draw a `custom` picture.
 
-### bars (built in): amounts to scale
+### bars: amounts to scale
 
 ```json
-{ "kind": "bars", "label": "…", "colors": ["teal", "rose"], "legend": ["added", "removed"],
+{ "kind": "bars", "label": "…", "colors": ["teal", "rose"], "legend": ["lines added", "lines removed"],
   "rows": [{ "label": "Search cache", "parts": [202, 43], "note": "+202 −43 · 13 files" }] }
 ```
 
-In a code change, `{ "kind": "bars", "label": "…", "fromChanges": true }` draws one bar per change from the diff (lines added and removed, file count) — use it instead of typing rows. Otherwise: one bar per row, stacked from `parts` in `colors` order, all on one scale (`max` to fix it). `note` is the value text after the bar (default: the parts joined with " · "). The label column and the space for notes size themselves from the text; write notes in full ("13 files", not "13f"). Compare like with like: in a code change, chart the changes only, never `others` (tickets, docs, lock files are not a change).
+Rows of label, value and a proportional track; on a phone the track takes its own line. In a code change use `{ "kind": "bars", "label": "…", "fromChanges": true }`: the build draws one bar per change from the diff. Line counts measure size, not importance, so they belong In depth (`deepPic`) unless the reader asked about size.
 
-### chart (built in): lines on axes
+### chart: lines on axes
 
 ```json
-{ "kind": "chart", "label": "screen-reader description", "x": [0, 1000], "y": [0, 190],
-  "xticks": [0, 200, 400], "yticks": [0, 50, 100], "xfmt": "{v} s", "yfmt": "k",
-  "xlabel": "x axis words", "ylabel": "y axis words (shown top-left)", "h": 340,
-  "series": [{ "pts": [[0, 0], [10, 3]], "color": "rose", "width": 2.5, "dash": "5 4",
-               "label": "365-day calendar", "at": [300, 72.6], "dx": -6, "dy": -10, "anchor": "end" }],
+{ "kind": "chart", "label": "…", "x": [0, 1000], "y": [0, 190], "xticks": [0, 200, 400], "yticks": [0, 50, 100],
+  "xfmt": "{v} s", "yfmt": "k", "xlabel": "…", "ylabel": "… (top left)",
+  "series": [{ "pts": [[0, 0], [10, 3]], "color": "rose", "label": "365-day calendar", "at": [300, 72.6], "dx": -6, "dy": -10, "anchor": "end" }],
   "areas":  [{ "top": [[x, y]], "bottom": [[x, y]], "color": "teal", "opacity": 0.12 }],
-  "vlines": [{ "x": 754, "label": "754 years: …", "color": "rose", "anchor": "end" }],
-  "dots":   [{ "x": 100, "y": 24.2, "color": "rose", "label": "24 days per century" }] }
+  "vlines": [{ "x": 754, "label": "…", "color": "rose", "anchor": "end" }],
+  "dots":   [{ "x": 100, "y": 24.2, "color": "rose", "label": "…" }] }
 ```
 
-- Compute `pts` with a script; never type data by eye. Sample enough points for a smooth line (≈ 100–300).
-- `xfmt`/`yfmt`: a template with `{v}`, or `"k"` for thousands.
-- **Labels near the right edge must set `"anchor": "end"`** (the build warns), and labels must not sit on top of a line: move them with `dx`/`dy`.
+- `pts` come from a script. A straight trend needs only its endpoints; a stepped series keeps its steps.
+- Drawn at the column's width; on a narrow screen every other tick is dropped.
+- Labels near the right edge set `"anchor": "end"` (the build warns). Move labels off lines with `dx`/`dy`.
 
-### custom (your SVG): only when no built-in kind fits
+### custom: only when no built-in kind fits
 
-`{ "kind": "custom", "id": "handshake" }`, defined in the file passed with `--custom`:
+`{ "kind": "custom", "id": "years", "label": "…" }`, defined in the `--custom` file:
 
 ```js
-PICS.handshake = ({ s, text, h }) => {
-  const svg = s("svg", { viewBox: "0 0 760 400", role: "img", "aria-label": "…" });
-  svg.append(s("rect", { x: 40, y: 40, width: 200, height: 60, rx: 10, fill: "var(--card)", stroke: "var(--c-blue)", "stroke-width": 2 }));
-  svg.append(text(140, 76, "Your browser", { "text-anchor": "middle", "font-weight": 600 }));
-  return svg;
-};
+PICS.years = ({ h, s, text }) => h("div", {}, /* HTML reflows; prefer it for grids and lists */);
 ```
 
-- `s(tag, attrs, ...kids)` makes SVG, `h(tag, attrs, ...kids)` makes HTML, `text(x, y, str, attrs)` makes SVG text in the page font.
-- Width is always 760 in the viewBox; choose the height. Keep everything, text included, ≥ 20 units from every edge. Text 12.5 or larger.
-- Colours only from tokens: `var(--ink)`, `var(--muted)`, `var(--line)`, `var(--card)`, `var(--soft)`, `var(--c-blue|violet|orange|sky|plum|rose|teal)`. Never literal colours: the page has light and dark themes.
-- Put labels above or beside lines, never across them. Prefer horizontal arrows. When items get crowded, alternate labels left and right or widen the drawing.
-- Mark an illustration as such in the text if it is not to scale; data pictures must be to scale.
+- `h(tag, attrs, ...kids)` makes HTML, `s(...)` SVG, `text(x, y, str, attrs)` SVG text in the page font.
+- Prefer HTML (it reflows). For SVG use a 760-wide viewBox, keep text ≥ 20 units from every edge and ≥ 13 units tall.
+- Colours only from tokens: `var(--ink)`, `var(--muted)`, `var(--line)`, `var(--card)`, `var(--soft)`, `var(--c-blue|violet|orange|sky|plum|rose|teal)`.
+
+## Build messages
+
+- `error:` the page is not written; fix it.
+- `warning:` the page is written; fix it anyway (jargon in Summary, depth repeating the summary, a label that will be cut off).
+- `note:` confirm it; change the spec only if the note is right (a file shared by two changes, an unusual number of questions).

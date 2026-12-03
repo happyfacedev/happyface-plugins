@@ -1,0 +1,43 @@
+[
+ {
+  "id": "digest-day",
+  "skills": ["explainer"],
+  "query": "Make a visual explainer for the changes pulled into this repository in the past 24 hours.",
+  "files": ["a git repository with a day of commits on main, including at least one merged branch"],
+  "expected_behavior": [
+   "Pins the range with diffinfo.mjs range and states the window in sub1 in plain words",
+   "Uses the digest questions: What shipped? · What matters most? · What changed? · What are the risks?",
+   "Summary lists each change once (the overview), with size bars only In depth",
+   "Every file in the diff is in a change or in others, and others are shown in an appendix",
+   "Checks distinguish passed, reported, skipped and not run; nothing reported is marked passed",
+   "No internal identifiers or ticket ids in any Summary view; no first person",
+   "Build ends with no errors or warnings, and every screenshot slice is viewed"
+  ]
+ },
+ {
+  "id": "single-pr",
+  "skills": ["explainer"],
+  "query": "Walk me through what PR 412 changes.",
+  "files": ["a git repository with a feature branch, or a PR reachable with gh"],
+  "expected_behavior": [
+   "Resolves the PR's base and head and uses diffinfo.mjs range --from --to --three-dot",
+   "Uses the fix, feature or refactor question set that matches the PR",
+   "Places notes with match on lines of the change's own files, and Where to look first points at exact lines",
+   "The why of each change comes only from the PR, its commits or a linked issue",
+   "The page is returned as a local path, not published"
+  ]
+ },
+ {
+  "id": "concept-live-status",
+  "skills": ["explainer"],
+  "query": "Explain the Riemann hypothesis.",
+  "files": [],
+  "expected_behavior": [
+   "Searches for the current status, including the opposite of the expected answer, and dates the check in checked",
+   "Uses the claim-or-result questions: What does it say? · Why does it matter? · Where does it stand? · What's still unknown?",
+   "Separates proven, computed, claimed and disputed results with distinct chips",
+   "Charts are computed by a script from recorded inputs, not typed by eye",
+   "Sources link primary material where it exists"
+  ]
+ }
+]

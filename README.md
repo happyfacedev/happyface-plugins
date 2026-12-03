@@ -60,4 +60,4 @@ No plugin here sets a `version`. Claude Code then versions each plugin by its gi
 
 ## Checks
 
-`node scripts/check.mjs` builds every example of decide, visualize, visualize-interactive and explainer and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over.
+`node scripts/check.mjs` builds every example of decide, visualize, visualize-interactive and explainer, runs explainer's regression tests (`scripts/explainer-tests/`), and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over.

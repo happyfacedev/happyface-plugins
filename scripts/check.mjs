@@ -39,6 +39,7 @@ run('interactive custom pictures', [join(I, 'scripts/serve.mjs'), join(I, 'refer
 run('interactive change brief', [join(I, 'scripts/serve.mjs'), join(I, 'references/example-change.json'), '--diff', join(I, 'references/example-change.diff'), '--check']);
 run('explainer concept', [join(E, 'scripts/build.mjs'), join(E, 'examples/leap-years.json'), join(out, 'explainer-leap.html'), '--custom', join(E, 'examples/leap-years.js')]);
 run('explainer code change', [join(E, 'scripts/build.mjs'), join(E, 'examples/change.json'), join(out, 'explainer-change.html'), '--diff', join(E, 'examples/change.diff')]);
+run('explainer regression tests', [join(root, 'scripts/explainer-tests/run.mjs')]);
 rmSync(out, { recursive: true, force: true });
 
 console.log(failed ? `${failed} check(s) failed.` : 'All checks passed.');

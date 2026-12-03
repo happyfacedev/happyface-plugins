@@ -405,7 +405,8 @@
    "depth": "<p>Over 400 years that gives 100 − 4 + 1 = <b>97 leap days</b>, an average year of <b>365.2425 days</b> against the true 365.24219. The Julian calendar used every fourth year (365.25 days). By 1582 the equinox had moved 9.8 days since 325, so Thursday 4 October 1582 was followed by Friday 15 October.</p>",
    "pic": {
     "kind": "custom",
-    "id": "years"
+    "id": "years",
+    "label": "Every year divisible by 4 from 1880 to 2120 is a leap year except 1900 and 2100"
    },
    "blocks": [
     {
@@ -621,15 +622,15 @@
       {
        "chip": "Ending",
        "tone": "teal",
-       "t": "Leap seconds are being phased out by 2035",
-       "sub": "Decided by the General Conference on Weights and Measures in 2022."
+       "t": "The allowed gap for leap seconds is to be widened by 2035",
+       "sub": "The General Conference on Weights and Measures decided in 2022 to raise the maximum gap between clock time and Earth's rotation in or before 2035, which ends routine leap seconds."
       }
      ]
     }
    ]
   }
  ],
- "checked": "Computed from the mean tropical year (365.24219 days): 400-year averages, drift simulated year by year.",
+ "checked": "Numbers computed from a fixed mean tropical year of 365.24219 days: 400-year averages, and drift added up year by year under each calendar's rule (the chart plots every 100th or 400th year). Facts checked 3 Dec 2026.",
  "sources": [
   {
    "label": "Tropical year — Wikipedia",
