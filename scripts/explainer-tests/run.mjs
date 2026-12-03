@@ -86,6 +86,19 @@ const sv = spawnSync(process.execPath, [join(K, "scripts/serve.mjs"), join(T, "a
 expect("serve.mjs --check builds and sizes the page with no client installed", sv.status === 0 && /^ok: page [\d,]+ characters/m.test(sv.stdout), sv.stdout + sv.stderr);
 const svBad = spawnSync(process.execPath, [join(K, "scripts/serve.mjs"), join(T, "prompts.json"), "--diff", TRICKY, "--check"], { encoding: "utf8" });
 expect("serve.mjs stops on the same build errors", svBad.status === 1 && /prompts:/.test(svBad.stderr), svBad.stdout + svBad.stderr);
+// The headline is one short sentence; the rest belongs in the lede.
+r = build(base({ answer: "One. Two sentences here make it too long for a headline that a reader takes in at a glance today." }), sql, "headline");
+expect("a long or two-sentence headline is warned about", r.code === 0 && /it is the headline/.test(r.out) && /more than one sentence/.test(r.out), r.out);
+// "How" steps: build without a line, must stay inside the change's files, and the block needs at least one change with steps.
+const howQ = q({ blocks: [{ how: true }, { changes: true, level: "deep" }, { checks: [{ state: "reported", t: "x", sub: "y" }], level: "deep" }] });
+const fixWith = how => base({ questions: howQ, changes: [{ id: "x", kind: "fix", title: "T", what: "w", before: "b", after: "a", plain: "p", files: ["**"], ...(how ? { how } : {}) }] });
+r = build(fixWith([{ t: "first", code: "f()" }, { t: "second" }]), sql, "how-ok");
+expect("how steps without a line build", r.code === 0, r.out);
+r = build(fixWith([{ t: "first", at: "nope/missing.ts" }, { t: "second" }]), sql, "how-bad");
+expect("a how step pointing outside the change is an error", r.code === 1 && /how\[0\]: "nope\/missing.ts" is not one of this change's files/.test(r.out), r.out);
+r = build(fixWith(null), sql, "how-missing");
+expect('{ how: true } with no steps anywhere is an error', r.code === 1 && /no change has "how" steps/.test(r.out), r.out);
+
 // The question panel is inlined into the served page: it must parse and hold no "</script".
 const chat = readFileSync(join(K, "assets/chat.js"), "utf8");
 let parses = true; try { new Function(chat); } catch { parses = false; }

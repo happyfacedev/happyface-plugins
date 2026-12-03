@@ -24,7 +24,11 @@ const custom = customPath ? readFileSync(customPath, "utf8") : "";
 if (custom) { try { new Function("PICS", custom); } catch (e) { err(`${customPath}: JavaScript syntax error: ${e.message}`); } }
 
 // Limits, each with its reason.
-const ANSWER_WORDS = 45;          // two short sentences: the reader takes in the whole answer at a glance
+const ANSWER_WORDS = 16;          // the headline: one sentence read at a glance; detail goes in the lede
+const LEDE_WORDS = 45;            // the lede under it: one or two sentences
+const PLAIN_WORDS = 45;           // a change told in plain words, in its opened overview row
+const HOW_STEPS = [2, 4];         // how a change works now, in ordered steps
+const HOW_WORDS = 28;             // one step
 const SUMMARY_WORDS = 80;         // the question's lead paragraph
 const SUMMARY_VIEW_WORDS = 170;   // everything Summary shows for one question, blocks included
 const DEPTH_WORDS = 180;          // longer depth belongs in steps, rows or items
@@ -32,7 +36,7 @@ const MAX_CHANGES = 6;            // more than six cards stops reading as a stor
 const EDGE = 0.82;                // a chart label past 82% of the x range runs off the right edge unless anchored at its end
 const COLORS = ["blue", "violet", "orange", "sky", "plum", "rose", "teal"];
 const STATES = ["passed", "reported", "partial", "failed", "skipped", "not run"];
-const BLOCKS = ["h3", "items", "checks", "steps", "list", "rows", "html", "pic", "overview", "changes", "where", "otherFiles", "confirm", "ask", "budget", "trace"];
+const BLOCKS = ["h3", "items", "checks", "steps", "list", "rows", "html", "pic", "overview", "changes", "how", "where", "otherFiles", "confirm", "ask", "budget", "trace"];
 const MOVE_WORDS = 25;            // one line the reader acts on
 const LEAD_WORDS = 22;            // a first sentence a skimmer can take in alone (aim 18)
 const FILLER = /^(this|there|it|in order to|basically|so)\b/i;
@@ -52,14 +56,16 @@ for (const [k, v] of Object.entries(authored)) if (PLACEHOLDER.test(JSON.stringi
 if (!spec.brand || !spec.brand.name) err("brand.name is required (the page's name, 2–5 words).");
 if (!spec.answer) err("answer is required: one or two sentences that answer the whole question.");
 else {
-  if (words(spec.answer) > ANSWER_WORDS) warn(`answer is ${words(spec.answer)} words; aim for ${ANSWER_WORDS} or fewer.`);
-  if ((spec.answer.match(/\*\*/g) || []).length > 4) err("answer bolds more than two phrases; bold at most two.");
+  if (words(spec.answer) > ANSWER_WORDS) warn(`answer is ${words(spec.answer)} words; it is the headline: say the outcome in ${ANSWER_WORDS} or fewer and move the rest to "lede".`);
+  if ((plain(spec.answer).trim().match(/[.!?](\s|$)/g) || []).length > 1) warn('answer has more than one sentence; keep the headline to one and move the rest to "lede".');
+  if ((spec.answer.match(/\*\*/g) || []).length > 2) err("answer bolds more than one phrase; bold at most one, or none.");
 }
+if (spec.lede && words(spec.lede) > LEDE_WORDS) warn(`lede is ${words(spec.lede)} words; keep it to ${LEDE_WORDS}.`);
 if (spec.move) {
   if (words(spec.move) > MOVE_WORDS) warn(`move is ${words(spec.move)} words; keep it to ${MOVE_WORDS}: the one thing the reader should do.`);
   if (spec.changes && !/changes?\s*\d|decid|decision|nothing to do/i.test(spec.move)) warn('move should name a numbered change, a decision, or say "Nothing to do".');
 } else if (spec.changes) note('no "move": the first screen does not tell the reader what to do (a numbered change to review, a decision, or "Nothing to do").');
-for (const k of ["answer", "sub1", "move"]) {
+for (const k of ["answer", "lede", "sub1", "move"]) {
   if (/you asked/i.test(spec[k] || "")) err(`${k}: don't echo the request ("You asked"); answer it.`);
   const hits = [...new Set(plain(spec[k]).match(JARGON) || [])];
   if (hits.length > 1) warn(`${k}: shows internal names (${hits.slice(0, 4).join(", ")}); the top of the page is for anyone.`);
@@ -121,7 +127,7 @@ function checkBlock(b, at) {
   if (kind === "checks") b.checks.forEach((c, i) => { if (!STATES.includes(c.state)) err(`${at}.checks[${i}].state: "${c.state}" is not one of ${STATES.join(", ")}.`); if (!c.t) err(`${at}.checks[${i}]: t is required.`); if (["skipped", "not run", "partial"].includes(c.state) && !c.sub) warn(`${at}.checks[${i}]: say why in sub (who skipped it, what is missing).`); });
   if (kind === "items") b.items.forEach((x, i) => { if (!x.chip || !x.t) err(`${at}.items[${i}]: chip and t are required.`); if (x.tone && !COLORS.includes(x.tone)) err(`${at}.items[${i}].tone: one of ${COLORS.join(", ")}.`); });
   if (kind === "pic") checkPic(b.pic, at + ".pic");
-  if (["changes", "overview", "otherFiles"].includes(kind) && !spec.changes) err(`${at}: "${kind}" needs spec.changes and --diff.`);
+  if (["changes", "overview", "otherFiles", "how"].includes(kind) && !spec.changes) err(`${at}: "${kind}" needs spec.changes and --diff.`);
 }
 const ids = new Set();
 (spec.questions || []).forEach((q, i) => {
@@ -212,7 +218,32 @@ if (diffPath || spec.changes) {
         if (given && words(given[1]) > 6) warn(`${at}: role for ${f.path} is ${words(given[1])} words; keep it to 6.`);
       }
       if (c.roles) for (const p of Object.keys(c.roles)) if (!owned.some(f => f.path === p || f.path.endsWith("/" + p))) err(`${at}: roles names "${p}", which is not one of this change's files.`);
-      return { id: c.id, kind: c.kind || "change", title: c.title, short: c.short, what: c.what, why: c.why, instead: c.instead, before: c.before, after: c.after, risk: c.risk, add: owned.reduce((s, x) => s + x.add, 0), del: owned.reduce((s, x) => s + x.del, 0), files: owned };
+      // In plain words, for the opened overview row: what someone notices, no code names.
+      if (c.plain) {
+        if (words(c.plain) > PLAIN_WORDS) warn(`${at}: plain is ${words(c.plain)} words; keep it to ${PLAIN_WORDS}.`);
+        const hits = [...new Set(plain(c.plain).match(JARGON) || [])];
+        if (hits.length > 1) warn(`${at}: plain shows internal names (${hits.slice(0, 4).join(", ")}); say what they do. Names belong in "how" and "what".`);
+      }
+      // How it works now: ordered steps of what the code does, each optionally pointing at its line.
+      let how;
+      if (c.how !== undefined) {
+        if (!Array.isArray(c.how) || c.how.length < HOW_STEPS[0] || c.how.length > HOW_STEPS[1]) warn(`${at}: how has ${Array.isArray(c.how) ? c.how.length : 0} steps; give ${HOW_STEPS[0]}–${HOW_STEPS[1]}, in the order the code runs.`);
+        how = (Array.isArray(c.how) ? c.how : []).map((st, j) => {
+          const sat = `${at}.how[${j}]`;
+          if (!st || !st.t) { err(`${sat}: t is required.`); return null; }
+          if (words(st.t) > HOW_WORDS) warn(`${sat}: ${words(st.t)} words; keep a step to ${HOW_WORDS}.`);
+          if (st.code && st.code.length > 28) warn(`${sat}: code label is ${st.code.length} characters; keep it to 28 (a function or setting name).`);
+          const out = { t: st.t, code: st.code };
+          if (st.at) {
+            const file = byPath(st.at, owned);
+            if (!file) { err(`${sat}: "${st.at}" is not one of this change's files.`); return out; }
+            out.at = file.path;
+            const pos = locate(file, st, sat); if (pos && pos.side === "n") out.line = pos.ln;
+          } else if (st.match !== undefined || st.line !== undefined) err(`${sat}: "match" and "line" need "at": the file they are in.`);
+          return out;
+        }).filter(Boolean);
+      }
+      return { id: c.id, kind: c.kind || "change", title: c.title, short: c.short, plain: c.plain, how, what: c.what, why: c.why, instead: c.instead, before: c.before, after: c.after, risk: c.risk, add: owned.reduce((s, x) => s + x.add, 0), del: owned.reduce((s, x) => s + x.del, 0), files: owned };
     });
     const owners = {}; spec.changes.forEach(c => c.files.forEach(x => (owners[x.path] = owners[x.path] || []).push(c.id)));
     const shared = Object.entries(owners).filter(([, v]) => v.length > 1);
@@ -230,6 +261,12 @@ if (diffPath || spec.changes) {
     if (!allBlocks.some(b => b.changes)) err('spec.changes is set but nothing shows it: add { "changes": true, "level": "deep" } to "What changed?".');
     if (inOthers.size && !allBlocks.some(b => b.otherFiles)) err('"others" has files but nothing shows them: add the appendix { "id": "other", "title": "Other files", "level": "deep", "blocks": [{ "otherFiles": true }] }.');
     if (!allBlocks.some(b => b.overview)) note('no { "overview": true } block: Summary has no list of the changes.');
+    else { const bare = spec.changes.filter(c => !c.plain && !["tests", "docs", "chore"].includes(c.kind)); if (bare.length) warn(`overview rows open to a plain account of each change, but ${bare.map(c => c.id).join(", ")} ${bare.length > 1 ? "have" : "has"} no "plain": add 1–2 sentences on what someone notices.`); }
+    const withHow = spec.changes.filter(c => c.how && c.how.length);
+    if (withHow.length && !allBlocks.some(b => b.how)) warn('changes have "how" steps but nothing shows them: add { "how": true } to "What changed?".');
+    if (allBlocks.some(b => b.how) && !withHow.length) err('{ "how": true } is shown but no change has "how" steps.');
+    const behaviour = spec.changes.filter(c => ["fix", "feature", "change", "perf", "security", "refactor"].includes(c.kind) && !(c.how && c.how.length));
+    if (allBlocks.some(b => b.how) && behaviour.length) warn(`${behaviour.map(c => c.id).join(", ")}: a ${behaviour[0].kind} with no "how"; say in 2–4 steps what the code does now.`);
     if (!allBlocks.some(b => b.checks)) warn('no "checks" block: say what was run, reported, skipped or not run.');
     // Where to look first: resolved to a file of the named change and a real line.
     for (const b of allBlocks) for (const [k, wl] of (b.where || []).entries()) {

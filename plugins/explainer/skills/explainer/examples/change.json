@@ -1,6 +1,7 @@
 {
  "brand": { "name": "Example: per-user search cache", "sub": "A made-up change · {totals}" },
- "answer": "A repeated search can now reuse **a saved result for five minutes** instead of calling the search engine again, and **a failed search is no longer retried**.",
+ "answer": "A repeated search now comes from a **five-minute cache**, and failed searches are not retried.",
+ "lede": "Each person's results are saved for five minutes, so an identical search skips the search engine. The automatic retry is gone: a failed search now shows an error at once.",
  "sub1": "A small invented change that shows every part of a code-change explainer.",
  "move": "Review change 1 before merging, especially the removed retry. Change 2 is a test that was never run.",
  "questions": [
@@ -9,18 +10,16 @@
     "depth": "<p><code>handle()</code> asks <code>cached(user, query)</code> first and returns a hit without calling <code>search()</code>. On a miss it searches once and saves the result with <code>remember()</code>. Entries are keyed by user and query; after <code>TTL_MS</code> (five minutes) they stop being served, but nothing removes them.</p>",
     "pic": { "kind": "compare", "label": "Before and after for a repeated search",
       "left": { "title": "Before", "color": "rose", "rows": [{ "t": "Every search hits the engine", "sub": "even an identical one a second later" }, { "t": "Failures retried 3 times", "sub": "slow when the engine is down" }] },
-      "right": { "title": "After", "color": "teal", "rows": [{ "t": "Repeat within 5 min: **no engine call**", "sub": "served from your own saved results" }, { "t": "Failures surface at once", "sub": "no retry" }] } } },
+      "right": { "title": "After", "color": "teal", "rows": [{ "t": "Repeat within 5 min: **no engine call**", "sub": "served from your own saved results" }, { "t": "Failures surface at once", "sub": "no retry" }] } },
+    "blocks": [ { "overview": true } ] },
   { "id": "why", "q": "Why is it needed?", "color": "violet",
     "summary": "<p>People often repeat a search after going back a page. Each repeat cost a full trip to the search engine.</p>",
     "depth": "<p>According to the (invented) PR, the retry wrapper could make up to three search attempts per request, adding load to an engine that was already failing. The cache removes repeats; dropping the retry removes the extra attempts.</p>" },
   { "id": "changed", "q": "What changed?", "color": "blue",
-    "summary": "<ul class='ticks'><li>A new per-user cache sits in front of search.</li><li>The search handler checks it first and fills it after.</li><li>The automatic retry is gone.</li></ul>",
+    "summary": "<p>A small cache now sits in front of the search engine, and the request handler no longer calls the retry wrapper. Here is what the code does now, step by step.</p>",
     "depth": "<p><code>retry()</code> stays in the file but nothing calls it any more. The test exercises <code>cached()</code> and <code>remember()</code> directly, not the request handler.</p>",
-    "pic": { "kind": "flow", "label": "How a search is answered now",
-      "steps": [{ "t": "Search request", "sub": "user + query", "color": "blue" }, { "t": "Cache", "sub": "≤ 5 min old?", "color": "teal" }, { "t": "Answer", "sub": "cached or fresh", "color": "blue" }],
-      "below": { "index": 1, "t": "Search engine", "sub": "only on a miss", "color": "violet", "dashed": true } },
     "blocks": [
-     { "overview": true, "level": "shallow" },
+     { "how": true },
      { "pic": { "kind": "bars", "label": "Lines added and removed per change", "fromChanges": true }, "level": "deep" },
      { "h3": "2 changes, in reading order", "level": "deep" },
      { "changes": true, "level": "deep" }
@@ -52,6 +51,11 @@
  ],
  "changes": [
   { "id": "cache", "kind": "feature", "title": "Searches are cached per user", "short": "Per-user cache",
+    "plain": "When you repeat a search within five minutes, the answer comes from your own saved results instead of the search engine. Other people never see yours. A failed search now shows an error straight away instead of trying three times.",
+    "how": [
+     { "t": "The handler looks up this person and query in the cache first.", "code": "cached()", "at": "src/search/handler.ts", "match": "const hit = cached(user, query)" },
+     { "t": "A saved result younger than five minutes is returned without calling the engine.", "code": "TTL_MS", "at": "src/search/cache.ts", "match": "if (!hit || Date.now() - hit.at > TTL_MS) return null" },
+     { "t": "Otherwise it searches once, with no retry, and saves the result for next time.", "code": "remember()", "at": "src/search/handler.ts", "match": "remember(user, query, results)" } ],
     "what": "A new in-memory cache keyed by user and query; `handle()` reads it first and writes it after a miss. The retry wrapper is no longer used.",
     "before": "Every search hit the engine, retried up to three times.",
     "after": "A repeat within five minutes skips the engine; misses search once.",
@@ -63,6 +67,7 @@
      { "file": "handler.ts", "match": "if (hit) return hit", "t": "A hit returns before the engine is called." },
      { "file": "handler.ts", "match": "retry(3", "removed": true, "t": "The retry is gone: a failure now surfaces at once." } ] },
   { "id": "tests", "kind": "tests", "title": "A test for cache hits per user", "short": "Cache test",
+    "plain": "A new test checks that a repeated search by the same person comes from the cache, and that someone else gets nothing. It has not been run.",
     "what": "One test: the same user gets a cached result, another user does not.",
     "before": "No test for search caching.",
     "after": "Hits and per-user separation are tested.",

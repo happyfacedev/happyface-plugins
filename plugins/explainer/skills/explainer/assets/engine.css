@@ -38,7 +38,7 @@ nav a.sub{font-weight:500;font-size:13.5px;padding:5px 10px 5px 24px}
 nav a .d{width:16px;height:16px;border-radius:4px;flex:none;display:grid;place-items:center;font:700 10px var(--mono);color:var(--on-c);background:var(--c)}
 nav a.sub .d{background:none;box-shadow:inset 0 0 0 1.5px var(--c);color:var(--c)}
 main{padding:40px max(24px,env(safe-area-inset-right)) 80px 56px;max-width:900px;min-width:0}
-h1{font:500 clamp(20px,2.3vw,25px)/1.45 var(--sans);letter-spacing:-.005em;margin:0 0 8px;max-width:58ch;text-wrap:pretty}
+h1{font:500 clamp(22px,2.6vw,27px)/1.32 var(--sans);letter-spacing:-.01em;margin:0 0 10px;max-width:36ch;text-wrap:balance}
 h1 strong{font-weight:700}
 .sub1{color:var(--muted);font-size:14px;margin:0 0 4px}
 section.q{padding-block:clamp(26px,3vw,40px);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px}
@@ -109,14 +109,57 @@ ul.ticks li::marker{color:var(--qc)}
 .lnk{all:unset;cursor:pointer;font:500 12px var(--mono);color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .lnk:hover{text-decoration-color:var(--ink)}
 /* change overview (summary) and cards (depth) */
-.ov{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.ov a{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 16px;text-decoration:none;color:inherit;border-top:1px solid var(--line)}
-.ov a:first-child{border-top:0}
-.ov a:hover{background:var(--soft)}
+.ov{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.ovd+.ovd{border-top:1px solid var(--line)}
+.ovd>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 16px}
+.ovd>summary::-webkit-details-marker{display:none}
+.ovd>summary::after{content:"▸";color:var(--muted);font-size:12px}
+.ovd[open]>summary::after{content:"▾"}
+.ovd>summary:hover{background:var(--soft)}
+.ovd[open]>summary{background:color-mix(in srgb,var(--c) 7%,transparent)}
+.ovt{min-width:0}
 .ov b{font-weight:600;display:block;font-size:15.5px}
 .ov small{color:var(--muted);font-size:13.5px}
+.ovd[open] .ovt small{display:none}
 .ovk{font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
-.ov .go{color:var(--ink)}
+/* an opened row: plain words, before and after, why and risk, then the ways on */
+.ovb{padding:4px 18px 18px 56px;display:flex;flex-direction:column;gap:14px;border-left:3px solid var(--c)}
+.ovp{font-size:16px;line-height:1.6;max-width:62ch}
+.ovba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.ovba>div{border-radius:10px;padding:10px 12px;min-width:0}
+.ovba>i{align-self:center;color:var(--muted);font-style:normal}
+.ovba .was{background:color-mix(in srgb,var(--c-rose) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-rose) 25%,transparent)}
+.ovba .now{background:color-mix(in srgb,var(--c-teal) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-teal) 25%,transparent)}
+.ovba span{display:block;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.ovba .was span{color:var(--c-rose)} .ovba .now span{color:var(--c-teal)}
+.ovba p{font-size:14.5px;line-height:1.5}
+.ovf{margin:0;display:flex;flex-direction:column;gap:6px}
+.ovf>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;font-size:14.5px}
+.ovf dt{font:600 12px/1.9 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ovf dd{margin:0;color:var(--ink)}
+.ovf .unknown dd{color:var(--muted);font-style:italic}
+.ovf .risk{margin-right:4px}
+.ova{display:flex;flex-wrap:wrap;gap:8px}
+.ova button{font:600 13.5px var(--sans);border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:9px;cursor:pointer;min-height:34px}
+.ova button:hover{background:var(--soft);border-color:var(--c)}
+/* how each change works now */
+.how{display:flex;flex-direction:column;gap:12px}
+.howc{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;background:var(--card);padding:12px 16px 14px;scroll-margin-top:16px}
+.howc:focus{outline:none}
+.howc header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.howc header b{flex:1;min-width:0;font-size:15.5px}
+.howc .n,.howrest .n{width:22px;height:22px;font-size:11.5px;border-radius:6px}
+.hows{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:7px}
+.hows li{font-size:15px;line-height:1.55;padding-left:4px}
+.hows li::marker{color:var(--c);font:700 13px var(--mono)}
+.hows li p{display:inline}
+.hcode{all:unset;cursor:pointer;margin-left:8px;font:500 12px var(--mono);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:6px;padding:0 6px;white-space:nowrap;vertical-align:1px}
+.hcode:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.hcode:focus-visible{outline:2px solid var(--c-blue)}
+.howrest{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14.5px;color:var(--muted)}
+.howrest li{display:flex;gap:10px;align-items:baseline}
+.howrest b{color:var(--ink);font-weight:600}
+.lede{font-size:17.5px;line-height:1.6;max-width:62ch;margin:2px 0 6px;color:var(--ink);opacity:.86}
 .chg{border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0;scroll-margin-top:16px}
 .chg:focus{outline:none}
 .chg>header{display:flex;gap:14px;align-items:flex-start;padding:16px 18px}
@@ -247,7 +290,9 @@ svg{max-width:100%}
 @media (max-width:560px){
   .item{grid-template-columns:1fr;gap:6px}
   .ba{grid-template-columns:1fr}.ba i{display:none}
-  .ov a{grid-template-columns:auto 1fr}.ovk{grid-column:2;white-space:normal}
+  .ovd>summary{grid-template-columns:auto minmax(0,1fr) auto}.ovk{grid-column:2;grid-row:2;white-space:normal}.ovd>summary::after{grid-column:3;grid-row:1}
+  .ovb{padding:4px 14px 16px 16px}.ovba{grid-template-columns:1fr}.ovba>i{display:none}
+  .hcode{margin-left:6px;display:inline-block;margin-top:2px}
   .pb{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.pb-l{grid-column:1;text-align:left}.pb-v{grid-column:2}.pb-t{grid-column:1/-1;margin-bottom:8px}
   .cmp{grid-template-columns:1fr}.cmp-a{transform:rotate(90deg);justify-self:center}
   .code tr.note td span{margin-left:8px}

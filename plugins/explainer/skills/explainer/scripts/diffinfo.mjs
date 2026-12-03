@@ -93,20 +93,24 @@ if (mode === "range") {
   take("unclassified: no first-parent commit in the range touched these (or no --range was given)", files.map(f => f.path));
   const slug = s => s.toLowerCase().replace(/^[0-9a-f]{9} /, "").replace(/^merge (ticket\/)?/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "change";
   const used = new Set(), changes = groups.map(g => { let id = slug(g.title), k = 2; while (used.has(id)) id = slug(g.title) + "-" + k++; used.add(id);
-    return { id, kind: "change", title: "TODO: what it does, ≤ 8 words", short: "TODO: bar label, ≤ 28 chars", what: "TODO", before: "TODO", after: "TODO", why: `TODO from: ${g.title.slice(0, 140)}`, risk: { level: "low", t: "TODO" }, files: g.files, notes: [] }; });
+    return { id, kind: "change", title: "TODO: what it does, ≤ 8 words", short: "TODO: bar label, ≤ 28 chars",
+      plain: "TODO: what someone notices, in plain words, no code names (≤ 45 words).",
+      how: [{ t: "TODO: what the code does first, as an action (≤ 28 words).", code: "TODO: name", at: g.files[0], match: "TODO: text on the line" }, { t: "TODO: what it does next." }],
+      what: "TODO", before: "TODO", after: "TODO", why: `TODO from: ${g.title.slice(0, 140)}`, risk: { level: "low", t: "TODO" }, files: g.files, notes: [] }; });
   const spec = {
-    _read_me: "Starter spec. Groups follow commits, not reasons: merge, split and reorder them (6 or fewer), rewrite every TODO, then build. In Summary the overview is the list of changes; don't repeat it as ticks.",
+    _read_me: "Starter spec. Groups follow commits, not reasons: merge, split and reorder them (6 or fewer), rewrite every TODO, then build. The overview is the list of changes (each row opens to its \"plain\"); \"What changed?\" shows each change's \"how\" steps. Don't repeat either as ticks.",
     brand: { name: "TODO: what the range is", sub: "{totals}" },
     ...(base && head ? { range: { base: base === EMPTY_TREE ? "(empty tree)" : base.slice(0, 9), head: head.slice(0, 9), branch: "main" } } : {}),
-    answer: "TODO: one or two sentences, ≤ 45 words, at most two **bold** phrases. For a digest, name the most important change and say how many others there are.",
+    answer: "TODO: the headline, one sentence ≤ 16 words: the outcome. At most one **bold** phrase.",
+    lede: "TODO: ≤ 45 words under the headline: the cause, and for a digest how many other changes there are.",
     sub1: "TODO: the window, e.g. \"12 commits on main, 2 Dec 00:24–18:30, including 4 merged branches.\"",
     questions: [
-      { id: "shipped", q: "What shipped?", color: "blue", summary: "<p>TODO: one sentence on what kind of day or release it was.</p>", depth: "<p>TODO: versions, times, process.</p>",
+      { id: "shipped", q: "What shipped?", color: "blue", summary: "<p>TODO: two or three sentences: what went out, and what kinds of change there are.</p>", depth: "<p>TODO: versions, times, process.</p>",
         deepPic: { kind: "bars", label: "Lines added and removed per change (size, not importance)", fromChanges: true },
-        blocks: [{ overview: true, level: "shallow" }] },
+        blocks: [{ overview: true }] },
       { id: "matters", q: "What matters most?", color: "rose", summary: "<p>TODO: the biggest change, told like a fix or feature.</p>", depth: "<p>TODO: its mechanism.</p>", pic: { kind: "compare", label: "TODO", left: { title: "Before", color: "rose", rows: [{ t: "TODO" }] }, right: { title: "After", color: "teal", rows: [{ t: "TODO" }] } } },
-      { id: "changed", q: "What changed?", color: "teal", summary: "<ul class='ticks'><li>TODO: how the main change works now; don't list the changes again.</li></ul>", depth: "<p>TODO</p>",
-        blocks: [{ h3: "Where to look first", level: "deep", toc: "Where to look first" }, { level: "deep", where: [{ at: changes[0] ? changes[0].files[0] : "TODO", t: "TODO: what to check here.", change: changes[0] ? changes[0].id : "TODO" }] },
+      { id: "changed", q: "What changed?", color: "teal", summary: "<p>TODO: one or two sentences on the shape of the change: what moved from where to where.</p>", depth: "<p>TODO</p>",
+        blocks: [{ how: true }, { h3: "Where to look first", level: "deep", toc: "Where to look first" }, { level: "deep", where: [{ at: changes[0] ? changes[0].files[0] : "TODO", t: "TODO: what to check here.", change: changes[0] ? changes[0].id : "TODO" }] },
           { h3: `${changes.length} changes, in reading order`, level: "deep" }, { changes: true, level: "deep" }] },
       { id: "risks", q: "What are the risks?", color: "orange", summary: "<p>TODO: what a user could meet; process risks go in depth.</p>", depth: "<p>TODO</p>",
         blocks: [{ items: [{ chip: "medium", tone: "orange", t: "TODO", sub: "TODO" }] }, { level: "deep", h3: "What was checked" }, { level: "deep", checks: [{ state: "reported", t: "TODO", sub: "TODO: who reported it, where" }] },

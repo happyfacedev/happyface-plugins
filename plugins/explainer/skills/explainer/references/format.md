@@ -24,8 +24,9 @@
 | --- | --- | --- |
 | `brand` | yes | `{ "name": "Why Leap Years Exist", "sub": "Calendars · numbers computed on this page" }`. Name: 2–5 words. Sub: facts. In code mode leave `sub` out (the build writes "N files · +A −D") or use `{totals}`, which expands to exactly that. |
 | `title` | no | Browser tab name. Default: `brand.name`. |
-| `answer` | yes | *md*. One or two sentences, ≤ 45 words, ≤ 2 bold phrases. |
-| `sub1` | no | One short line under the answer: the window or scope, in words anyone reads. |
+| `answer` | yes | *md*. The headline: one sentence, ≤ 16 words, the outcome, ≤ 1 bold phrase. |
+| `lede` | no | *md*, ≤ 45 words, under the headline: the cause and the rest of the story in one or two sentences. |
+| `sub1` | no | One short line under the lede: the window or scope, in words anyone reads. |
 | `move` | code: yes | *md*, ≤ 25 words, shown under `sub1` as "Your move": the one thing to do (numbered changes to review, a decision, or "Nothing to do"). The build then draws a verification strip from the `checks` blocks (or the sources count and the date in `checked`). |
 | `questions` | yes | 3–5, usually 4. |
 | `appendix` | no | Sections after the questions: `[{ "id", "title", "level": "deep", "blocks": [...] }]`. |
@@ -65,6 +66,8 @@ Each block has exactly one of these keys (plus optional `level`, `toc`, `id`). E
 | reviewer checklist | `{ "confirm": ["md", "md", "md"] }`: things the reader should confirm personally, each an action naming where ("A tag push can never set the skip switch: read `release.yml` line 49."). ≤ 3, ticked off in the page. |
 | questions for the author | `{ "ask": ["Why 5 seconds per request rather than nearer the limit?"] }`: what the sources leave open, ≤ 3, each starting *Why*, *Was*, *Is* or *How*. |
 | worked example | `{ "trace": { "label": "…", "cols": ["Year", "÷ 4", "÷ 100", "÷ 400", "Leap year?"], "rows": [[1900, "yes", "yes", "no", "no"], …], "mark": 0 } }`: one concrete case worked through, 3–6 rows, `mark` highlights the row the text discusses. Values from a script. Put it in Summary (shared), not In depth. For a code change: input → old output → new output, from a test or fixture. |
+| change list (code) | `{ "overview": true }`: one row per change. A row opens in place to the change's `plain` account, before and after, why and risk, with buttons to its steps and its code. |
+| how it works (code) | `{ "how": true }`: one card per change with `how` steps, in order, each step's chip opening its line; changes without steps get one line. Put it in "What changed?". |
 | prose | `{ "html": "…" }` |
 | picture | `{ "pic": { … } }` |
 | code only | `{ "overview": true }`, `{ "changes": true }`, `{ "where": [...] }`, `{ "budget": true }`, `{ "otherFiles": true }`. See `code-change.md`. |

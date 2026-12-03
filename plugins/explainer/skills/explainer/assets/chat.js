@@ -11,7 +11,7 @@
 
   // ---------- askable parts: the smallest meaningful piece under the pointer ----------
   const PARTS = ["main>h1", ".move", ".status", "section.q>h2", ".lead>p", ".lead li", ".lead", ".prose>p", ".prose li", ".prose", ".item", "ol.steps>li", ".plain>li",
-    ".ov>a", ".chg>header", ".chg .body>p", ".ba>div", ".rows:not(.files)>details>summary", ".rows.files>details>summary", ".code tr.note", ".code tr:not(.gap)",
+    ".ovd>summary", ".ovp", ".ovba>div", ".ovf>div", ".howc>header", ".hows>li", ".howrest>li", ".chg>header", ".chg .body>p", ".ba>div", ".rows:not(.files)>details>summary", ".rows.files>details>summary", ".code tr.note", ".code tr:not(.gap)",
     ".where>li", ".confirm>li", ".ask>li", ".budget", ".trace tbody tr", ".pb", ".fl", ".cmp", ".pic-chart", ".src>li", "section.q>:not(.dgroup):not(h2)", ".dbody>*"].join(",");
   const partOf = n => { const p = n && n.closest && n.closest(PARTS); return p && main.contains(p) ? p : null; };
   // A part's words, the same way when it is described and when it is found again. A picture is its description.
@@ -137,6 +137,7 @@
     if (m) return m[1].split("/").pop() + ":" + m[2];
     const el = document.getElementById(r); if (!el) return r;
     if (el.matches(".chg")) return "Change " + ([...main.querySelectorAll(".chg")].indexOf(el) + 1);
+    if (el.matches(".howc")) return "How change " + squash(el.querySelector(".n")?.textContent) + " works";
     const qs = [...main.querySelectorAll("section.q:not(.appendix)")]; return qs.includes(el) ? "Q" + (qs.indexOf(el) + 1) + " " + qTitle(el) : squash(el.querySelector("h2")?.textContent || r);
   };
   const okRef = r => C.refs.includes(r) || (/^(.+?):(\d+)$/.test(r) && !!main.querySelector(`details[data-path="${CSS.escape(r.replace(/:\d+$/, ""))}"]`));
@@ -162,7 +163,10 @@
   function format(t) {
     const box = h("div", { class: "ch-a" });
     let ul = null;
-    for (const line of String(t).split(/\n/)) {
+    // The direct answer is the first sentence alone, so it can be read first; the rest follows as its own paragraph.
+    const lines = String(t).split(/\n/), first = lines.findIndex(l => l.trim());
+    if (first >= 0 && !/^\s*[-*•]\s/.test(lines[first])) { const m = /^(\s*.+?[.!?])\s+(?=[A-Z`"'(\[])(.+)$/.exec(lines[first]); if (m) lines.splice(first, 1, m[1], "", m[2]); }
+    for (const line of lines) {
       const l = line.trim();
       if (!l) { ul = null; continue; }
       const li = /^[-*•]\s+(.*)$/.exec(l);

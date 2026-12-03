@@ -145,7 +145,9 @@
     if (c.risk && c.risk.level !== "low") meta.append(h("span", { class: "risk " + c.risk.level }, c.risk.level + " risk"));
     if (c.files.some(noteCount)) meta.append(h("button", { class: "lnk", type: "button", onclick: e => e.currentTarget.closest(".chg").querySelectorAll("details[data-path]").forEach(d => { if (noteCount(d._file)) { d.closest("details.more")?.setAttribute("open", ""); d.open = true; ensureDiff(d); } }) }, "Open noted files"));
     const body = h("div", { class: "body" }, html("p", {}, md(c.what || "")));
-    if (c.before && c.after) body.append(h("div", { class: "ba" }, h("div", {}, h("span", {}, "Before"), html("p", {}, md(c.before))), h("i", { "aria-hidden": "true" }, "→"), h("div", {}, h("span", {}, "After"), html("p", {}, md(c.after)))));
+    // Before and after are already in the overview row when the page has one.
+    const shownAbove = SPEC.questions.some(x => (x.blocks || []).some(y => y.overview));
+    if (c.before && c.after && !shownAbove) body.append(h("div", { class: "ba" }, h("div", {}, h("span", {}, "Before"), html("p", {}, md(c.before))), h("i", { "aria-hidden": "true" }, "→"), h("div", {}, h("span", {}, "After"), html("p", {}, md(c.after)))));
     // A missing reason is shown, not hidden: the reader learns the sources don't say.
     body.append(html("p", { class: "why" + (c.why ? "" : " unknown") }, "<b>Why:</b> " + (c.why ? md(c.why) : "not stated in the commit or PR.")));
     if (c.instead) body.append(html("p", { class: "why" }, "<b>Not chosen:</b> " + md(c.instead)));
@@ -183,10 +185,44 @@
     }
     else if (b.html) n = html("div", { class: "prose" }, b.html);
     else if (b.pic) n = pic(b.pic);
+    // The list of changes. A row opens in place to a short, plain account of the change, with ways
+    // on to how it works and to its code; it never jumps the reader into the diff.
     else if (b.overview) {
       n = h("div", { class: "ov" });
-      SPEC.changes.forEach((c, j) => n.append(h("a", { href: "#c-" + c.id, style: "--c:" + colorOf(c.id), "aria-label": `View change ${j + 1}: ${c.title}`, onclick: e => { e.preventDefault(); go("c-" + c.id); } },
-        h("span", { class: "n" }, String(j + 1)), h("div", {}, h("b", {}, c.title), html("small", {}, md(c.after || ""))), h("span", { class: "ovk" }, (c.kind || "change") + (c.risk && c.risk.level !== "low" ? " · " + c.risk.level + " risk" : ""), h("span", { class: "go", "aria-hidden": "true" }, " →")))));
+      const hasHow = SPEC.questions.some(x => (x.blocks || []).some(y => y.how));
+      SPEC.changes.forEach((c, j) => {
+        const sum = h("summary", {}, h("span", { class: "n" }, String(j + 1)), h("div", { class: "ovt" }, h("b", {}, c.title), html("small", {}, md(c.after || ""))),
+          h("span", { class: "ovk" }, (c.kind || "change") + (c.risk && c.risk.level !== "low" ? " · " + c.risk.level + " risk" : "")));
+        const body = h("div", { class: "ovb" });
+        if (c.plain) body.append(html("p", { class: "ovp" }, md(c.plain)));
+        if (c.before && c.after) body.append(h("div", { class: "ovba" }, h("div", { class: "was" }, h("span", {}, "Before"), html("p", {}, md(c.before))), h("i", { "aria-hidden": "true" }, "→"), h("div", { class: "now" }, h("span", {}, "After"), html("p", {}, md(c.after)))));
+        const facts = h("dl", { class: "ovf" }), fact = (k, v, cls) => facts.append(h("div", cls ? { class: cls } : {}, h("dt", {}, k), html("dd", {}, v)));
+        fact("Why", c.why ? md(c.why) : "Not stated in the commit or PR.", c.why ? "" : "unknown");
+        if (c.risk) fact("Risk", `<span class="risk ${c.risk.level}">${c.risk.level}</span> ${md(c.risk.t)}`);
+        body.append(facts);
+        const acts = h("div", { class: "ova" });
+        if (hasHow && c.how) acts.append(h("button", { type: "button", onclick: () => go("h-" + c.id) }, "How it works ↓"));
+        acts.append(h("button", { type: "button", onclick: () => go("c-" + c.id) }, h("span", {}, "See the code"), h("span", { class: "num" }, ` · ${c.files.length} file${c.files.length === 1 ? "" : "s"} · `, h("span", { class: "add" }, "+" + c.add), " ", h("span", { class: "del" }, "−" + c.del))));
+        body.append(acts);
+        n.append(h("details", { class: "ovd", id: "o-" + c.id, style: "--c:" + colorOf(c.id) }, sum, body));
+      });
+    }
+    // How each change works now: a few ordered steps of what the code does, each pointing at its line.
+    else if (b.how) {
+      n = h("div", { class: "how" });
+      const rest = [];
+      SPEC.changes.forEach((c, j) => {
+        if (!c.how) { rest.push([c, j]); return; }
+        const ol = h("ol", { class: "hows" });
+        c.how.forEach(st => {
+          const li = h("li", {}, html("p", {}, md(st.t)));
+          if (st.at) li.append(h("button", { type: "button", class: "hcode", title: st.at + (st.line ? ":" + st.line : ""), onclick: () => openFile({ at: st.at, line: st.line, change: c.id }) }, (st.code || st.at.split("/").pop()) + (st.line ? " :" + st.line : "")));
+          ol.append(li);
+        });
+        n.append(h("article", { class: "howc", id: "h-" + c.id, style: "--c:" + colorOf(c.id), tabindex: "-1" },
+          h("header", {}, h("span", { class: "n" }, String(j + 1)), h("b", {}, c.title), h("button", { type: "button", class: "lnk", onclick: () => go("c-" + c.id) }, "code ↓")), ol));
+      });
+      if (rest.length) n.append(h("ul", { class: "howrest" }, ...rest.map(([c, j]) => h("li", { style: "--c:" + colorOf(c.id) }, h("span", { class: "n" }, String(j + 1)), h("span", {}, h("b", {}, c.title + ": "), html("span", {}, md(c.after || c.what || "")))))));
     }
     else if (b.changes) { n = h("div", { class: "stack" }); SPEC.changes.forEach((c, j) => n.append(changeCard(c, j))); }
     else if (b.where) {
@@ -245,7 +281,9 @@
     shell.append(h("aside", {}, h("div", { class: "in" }, html("div", { class: "brand" }, esc(spec.brand.name) + (spec.brand.sub ? `<small>${esc(spec.brand.sub)}</small>` : "")), sw, menu)));
     const main = h("main", { id: "main", tabindex: "-1" }); shell.append(main);
     document.body.append(h("a", { class: "skip", href: "#main" }, "Skip to content"), shell);
+    // A short headline, then the detail in a lede the reader can take or leave.
     main.append(html("h1", {}, md(spec.answer)));
+    if (spec.lede) main.append(html("p", { class: "lede" }, md(spec.lede)));
     if (spec.sub1) main.append(h("p", { class: "sub1" }, spec.sub1));
     // The reader's next step, then what was and wasn't verified: both on the first screen.
     if (spec.move) main.append(h("div", { class: "move" }, h("span", { class: "lbl" }, "Your move"), html("p", {}, md(spec.move))));

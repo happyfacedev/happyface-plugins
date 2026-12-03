@@ -30,14 +30,19 @@ body.ch-resizing iframe,body.ch-resizing main{pointer-events:none}
 .ch-cl{font:600 11.5px var(--mono);color:var(--c-blue);letter-spacing:.02em}
 .ch-cs{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-q{align-self:flex-end;max-width:88%;margin:0;padding:8px 12px;background:var(--ink);color:var(--card);border-radius:12px 12px 4px 12px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.ch-a{font-size:14.5px;line-height:1.6;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+/* An answer: the first sentence stands alone; then short, spaced paragraphs; quiet code and links. */
+.ch-a{font-size:14.5px;line-height:1.62;display:flex;flex-direction:column;gap:10px;overflow-wrap:break-word;max-width:60ch;color:color-mix(in srgb,var(--ink) 88%,var(--muted))}
 .ch-a p{margin:0}
-.ch-a ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.ch-a>p:first-child{font-size:15.5px;line-height:1.5;font-weight:520;color:var(--ink)}
+.ch-a ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:6px}
+.ch-a li::marker{color:var(--muted)}
+.ch-a strong{font-weight:600;color:var(--ink)}
+.ch-a code{font-size:.84em;background:none;padding:0;color:var(--ink);border-bottom:1px dotted var(--line)}
 .ch-a a{color:var(--ink);text-underline-offset:3px}
-.ch-ref{all:unset;cursor:pointer;font:600 12.5px var(--mono);color:var(--c-blue);border:1px solid color-mix(in srgb,var(--c-blue) 40%,transparent);border-radius:6px;padding:0 6px;white-space:nowrap}
-.ch-ref:hover{background:color-mix(in srgb,var(--c-blue) 10%,transparent)}
-.ch-ref:focus-visible{outline:2px solid var(--c-blue)}
-.ch-ref::after{content:" ↗";font-weight:400}
+.ch-ref{all:unset;cursor:pointer;font-weight:600;color:var(--c-blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--c-blue) 40%,transparent);text-underline-offset:3px}
+.ch-ref:hover{text-decoration-color:var(--c-blue)}
+.ch-ref:focus-visible{outline:2px solid var(--c-blue);border-radius:3px}
+.ch-ref::after{content:" ↗";font-weight:400;font-size:.85em}
 .ch-wait{margin:0;color:var(--muted);font-size:14px}
 .ch-err{margin:0;color:var(--c-rose);font-size:13.5px}
 .ch-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -57,8 +62,10 @@ body.ch-resizing iframe,body.ch-resizing main{pointer-events:none}
 .ch-here{position:absolute;right:12px;z-index:5;font:600 12px var(--sans);border:1px solid var(--line);background:var(--card);color:var(--ink);padding:3px 10px;border-radius:99px;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0 / .08)}
 .ch-here::before{content:"? ";color:var(--c-blue);font-weight:700}
 .ch-here:hover{border-color:var(--c-blue)}
-.ch-hot{box-shadow:-10px 0 0 -7px var(--c-blue)}
-.code tr.ch-hot td{box-shadow:none;background-image:linear-gradient(color-mix(in srgb,var(--c-blue) 8%,transparent),color-mix(in srgb,var(--c-blue) 8%,transparent))}
+/* The part under the pointer: a soft tint that reaches a little past its edges, painted behind the text. */
+.ch-hot{background-color:color-mix(in srgb,var(--c-blue) 7%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--c-blue) 7%,transparent);border-radius:4px}
+.code tr.ch-hot{box-shadow:none;background:none}
+.code tr.ch-hot td{background-image:linear-gradient(color-mix(in srgb,var(--c-blue) 9%,transparent),color-mix(in srgb,var(--c-blue) 9%,transparent))}
 .ch-picked{outline:2px solid var(--c-blue);outline-offset:4px;border-radius:4px}
 .code tr.ch-picked{outline-offset:-2px}
 .ch-flash{outline:2px solid var(--c-orange);outline-offset:4px;border-radius:4px}

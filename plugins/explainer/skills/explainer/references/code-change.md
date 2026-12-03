@@ -48,9 +48,9 @@ Each question has its own job; none repeats another.
 | --- | --- | --- |
 | **What broke? / What does it add?** | What a user saw or will see. Picture: `compare`. | The exact failure or capability: messages, calls, versions, times. |
 | **Why did it break? / Why is it needed?** | The cause in plain sentences. Picture: the cause to scale if it has numbers. | The mechanism, with exact names. |
-| **What shipped?** (digest) | One sentence on what kind of day or release it was, then `{ "overview": true, "level": "shallow" }`. The overview is the list: don't also write ticks. No picture. | What released and what only landed, versions, times, process (bypasses, reverts). `deepPic`: `bars` with `"fromChanges": true`. |
+| **What shipped?** (digest) | Two or three sentences: what went out (releases, times) and what kinds of change there are ("two fixes people notice, two safeguards, a release switch, test fixes"). Then `{ "overview": true }`: the list, each row opening to that change's plain account. Don't also write ticks. No picture. | What released and what only landed, versions, times, process (bypasses, reverts). `deepPic`: `bars` with `"fromChanges": true`. |
 | **What matters most?** (digest) | The biggest change told like a fix or feature. Numbers compared side by side must measure the same thing; say so when they don't. Picture: `compare`. | Its mechanism. |
-| **What changed?** | How the main change works now, in 2–4 ticks; don't list the changes again. In a single fix or feature, end with the overview. Picture: `flow`. | One paragraph, then "Where to look first" (§4), then `{ "h3": "N changes, in reading order", "level": "deep" }` and `{ "changes": true, "level": "deep" }`. |
+| **What changed?** | One or two sentences on the shape of the change (what moved from where to where), then `{ "how": true }`: each change's `how` steps (§3), which explain what the code now does. In a single fix or feature, put `{ "overview": true }` at the end of the first question. No ticks, no picture that repeats the steps. | One paragraph, then "Where to look first" (§4), then `{ "h3": "N changes, in reading order", "level": "deep" }` and `{ "changes": true, "level": "deep" }`. |
 | **What are the risks?** | What a user could meet, most serious first. Process risks (skipped reviews, bypasses) go In depth unless they are the story. A status list of risks with levels. | `checks` (§5) and a `list` of what nothing covered. |
 
 When several changes are equally important, "What matters most?" takes the one users notice most; if none is user-facing, the riskiest.
@@ -64,7 +64,12 @@ Under "What are the risks?", In depth, end with two short lists: `{ "h3": "Check
 ```json
 "changes": [
   { "id": "cache", "kind": "fix", "title": "Search results are cached per user", "short": "Search cache",
-    "what": "md: what changed and how it works now (1–2 sentences).",
+    "plain": "md: what someone notices, in words anyone reads, no code names (≤ 45 words).",
+    "how": [
+      { "t": "md: what the code does first, as an action (≤ 28 words).", "code": "cached()", "at": "src/search/handler.ts", "match": "const hit = cached(user, query)" },
+      { "t": "md: what it does next.", "code": "TTL_MS", "at": "src/search/cache.ts", "match": "Date.now() - hit.at > TTL_MS" }
+    ],
+    "what": "md: the mechanism with its exact names, for the change card (1–2 sentences).",
     "before": "What a user or caller saw (≤ 14 words).",
     "after": "What they see now (≤ 14 words).",
     "why": "md: the reason, only from a commit, PR, issue or spec. Omit rather than guess.",
@@ -77,6 +82,8 @@ Under "What are the risks?", In depth, end with two short lists: `{ "h3": "Check
 ]
 ```
 
+- `plain` is what the opened overview row says first. Write it for someone who will never read the code: what they saw before, what they see now, and why that matters, in two or three short sentences. Give one for every change, tests included ("Nothing changes for people using it" is a fine last sentence).
+- `how` explains the change to a developer without making them read the diff: 2–4 steps in the order the code runs, each an action ("The handler looks up the cache first", not "Cache lookup"). Say what the code does, not what the file is. Name a thing by what it does in the sentence, and put its code name in `code` (≤ 28 characters), which becomes a chip that opens `at` at the line `match` finds. Every behaviour change (fix, feature, change, perf, security, refactor) needs steps; tests, docs and chores may leave them out and get one line under the cards.
 - `kind`: `fix`, `feature`, `change`, `refactor`, `perf`, `security`, `tests`, `docs`, `chore`. `short` labels the change's bar (≤ 28 characters).
 - `why` comes only from a commit, PR, issue or spec, quoted or paraphrased; "From the commit message." alone says nothing, so give the reason itself. When no source gives one, leave `why` out: the card prints "Why: not stated in the commit or PR.", and the open question belongs in `ask`.
 - `instead` (md, one sentence, optional): the alternative the sources say was rejected and why ("Not chosen: a longer timeout, because the host kills requests at 30 s."). Same rule: omit rather than guess.

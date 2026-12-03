@@ -3,7 +3,8 @@
   "name": "Why Leap Years Exist",
   "sub": "Calendars · numbers computed from the tropical year"
  },
- "answer": "A year is about **365.24219 days**, not 365. Leap days put back the missing quarter day, and the Gregorian rule skips three of them every 400 years, so the calendar drifts **only one day in about 3,226 years**.",
+ "answer": "Leap days keep the calendar within **one day in about 3,226 years** of the seasons.",
+ "lede": "A year is about 365.24219 days, not 365. Leap days put back the missing quarter day, and the Gregorian rule skips three of them every 400 years.",
  "sub1": "Every number here is computed from one constant: the mean tropical year.",
  "questions": [
   {
