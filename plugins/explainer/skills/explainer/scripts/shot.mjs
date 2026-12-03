@@ -34,7 +34,9 @@ const views = [["summary-light", "", "#summary", 1280, 1], ["summary-dark", "", 
   ["open-light", "?open=1", "#depth", 1280, 1], ["phone-light", "", "#summary", 500, 1], ["phone-open-dark", "?open=1", "#depth", 500, 0]];
 let failed = 0;
 const measured = await Promise.all(views.map(async ([name, query, hash, width, pref]) => {
-  const { stdout } = await run([`--blink-settings=preferredColorScheme=${pref}`, `--window-size=${width},1000`, "--dump-dom", file + query + hash], 60000);
+  const measure = () => run([`--blink-settings=preferredColorScheme=${pref}`, `--window-size=${width},1000`, "--dump-dom", file + query + hash], 60000);
+  let { stdout } = await measure();
+  if (!/data-h="\d+"/.test(stdout)) ({ stdout } = await measure()); // one retry: a busy machine can drop a launch
   const h = stdout.match(/data-h="(\d+)"/), o = stdout.match(/data-overflow="(\d+)"/);
   if (!h) { console.log(`! ${name}: the page did not finish rendering (no data-h); a script error?`); failed++; return null; }
   if (o && +o[1] > 0) console.log(`! ${name}: the page is ${o[1]}px wider than the screen and scrolls sideways; find the element that doesn't wrap.`);

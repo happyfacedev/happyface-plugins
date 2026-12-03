@@ -65,6 +65,32 @@ writeFileSync(join(T, "skel.json"), sk.stdout);
 const r2 = spawnSync(process.execPath, [join(K, "scripts/build.mjs"), join(T, "skel.json"), join(T, "skel.html"), "--diff", TRICKY], { encoding: "utf8" });
 expect("the skeleton works without --range and the build refuses its TODOs", sk.status === 0 && r2.status === 1 && /TODO placeholder/.test(r2.stderr), sk.stderr + r2.stderr);
 
+// "Your move" must point somewhere: numbered changes, a decision, or "Nothing to do".
+r = build(base({ move: "Review the changes carefully." }), sql, "move");
+expect("a move that names no change or decision is warned about", r.code === 0 && /move should name a numbered change/.test(r.out), r.out);
+// A bar limit needs a value in the bars' unit; a trace row needs one cell per column.
+r = build(base({ questions: q({ pic: { kind: "bars", label: "x", rows: [{ label: "a", parts: [5] }], ref: { label: "limit" } } }) }), sql, "ref");
+expect("a bars ref without a value is an error", r.code === 1 && /ref needs/.test(r.out), r.out);
+r = build(base({ questions: q({ blocks: [{ changes: true, level: "deep" }, { checks: [{ state: "reported", t: "x", sub: "y" }], level: "deep" }, { trace: { cols: ["a", "b"], rows: [[1, 2], [3]] } }] }) }), sql, "trace");
+expect("a trace row with the wrong number of cells is an error", r.code === 1 && /1 cells for 2 columns/.test(r.out), r.out);
+// The reading budget and the verification strip are computed into the page.
+r = build(base({ move: "Review change 1.", questions: q({ blocks: [{ changes: true, level: "deep" }, { checks: [{ state: "reported", t: "x", sub: "y" }], level: "deep" }, { budget: true, level: "deep" }] }) }), sql, "budget");
+const bp = r.code === 0 ? readFileSync(join(T, "budget.html"), "utf8") : "";
+expect("the build computes the reading budget and the verification strip", r.code === 0 && /"budget":\{"read":\d+,"total":\d+/.test(bp) && /"status":\{"items":\[\["reported",1\]\],"note":"Nothing was re-run for this page."/.test(bp), r.out);
+
+// Ask mode: starter prompts are checked; serve.mjs --check builds and validates without any model client.
+r = build(base({ prompts: ["x".repeat(120)] }), sql, "prompts");
+expect("starter prompts over 90 characters are refused", r.code === 1 && /prompts:/.test(r.out), r.out);
+writeFileSync(join(T, "ask.json"), JSON.stringify(base({ prompts: ["What should I review first?"] })));
+const sv = spawnSync(process.execPath, [join(K, "scripts/serve.mjs"), join(T, "ask.json"), "--diff", TRICKY, "--check"], { encoding: "utf8", env: { ...process.env, PATH: "" } });
+expect("serve.mjs --check builds and sizes the page with no client installed", sv.status === 0 && /^ok: page [\d,]+ characters/m.test(sv.stdout), sv.stdout + sv.stderr);
+const svBad = spawnSync(process.execPath, [join(K, "scripts/serve.mjs"), join(T, "prompts.json"), "--diff", TRICKY, "--check"], { encoding: "utf8" });
+expect("serve.mjs stops on the same build errors", svBad.status === 1 && /prompts:/.test(svBad.stderr), svBad.stdout + svBad.stderr);
+// The question panel is inlined into the served page: it must parse and hold no "</script".
+const chat = readFileSync(join(K, "assets/chat.js"), "utf8");
+let parses = true; try { new Function(chat); } catch { parses = false; }
+expect("chat.js parses and can be inlined", parses && !/<\/script/i.test(chat), "");
+
 rmSync(T, { recursive: true, force: true });
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -38,16 +38,21 @@
     return svg;
   }
   // ---- bars: HTML rows (label · values, then a proportional track) that reflow on a phone ----
+  // A "ref" draws one limit (same unit as the bars) as a rule across every track, so each amount reads against it.
   function bars(p) {
     const colors = (p.colors || ["teal", "rose", "blue"]).map(tone);
-    const max = p.max || Math.max(1, ...p.rows.map(r => r.parts.reduce((a, b) => a + b, 0)));
+    const max = p.max || Math.max(1, p.ref ? p.ref.value : 0, ...p.rows.map(r => r.parts.reduce((a, b) => a + b, 0)));
     const box = h("div", { class: "pb", role: "group", "aria-label": p.label || "" });
     p.rows.forEach(r => {
-      const track = h("div", { class: "pb-t", "aria-hidden": "true" });
-      r.parts.forEach((v, j) => track.append(h("i", { style: `width:${(v / max) * 100}%;background:${colors[j % colors.length]};opacity:${j ? .78 : 1}` })));
+      const fill = h("div", { class: "pb-f" });
+      r.parts.forEach((v, j) => fill.append(h("i", { style: `width:${(v / max) * 100}%;background:${colors[j % colors.length]};opacity:${j ? .78 : 1}` })));
+      const track = h("div", { class: "pb-t", "aria-hidden": "true" }, fill);
+      if (p.ref) track.append(h("b", { class: "pb-ref", style: `left:${(p.ref.value / max) * 100}%;background:${tone(p.ref.color || "rose")}` }));
       box.append(h("div", { class: "pb-r" }, h("span", { class: "pb-l" }, r.label), h("span", { class: "pb-v" }, r.note ?? r.parts.join(" · ")), track));
     });
-    if (p.legend) box.append(h("div", { class: "legend" }, ...p.legend.map((t, j) => h("span", {}, h("i", { style: "background:" + colors[j % colors.length] }), t))));
+    const legend = (p.legend || []).map((t, j) => h("span", {}, h("i", { style: "background:" + colors[j % colors.length] }), t));
+    if (p.ref) legend.push(h("span", { class: "lref", style: "color:" + tone(p.ref.color || "rose") }, h("i", { style: "background:currentColor" }), p.ref.label));
+    if (legend.length) box.append(h("div", { class: "legend" }, ...legend));
     return box;
   }
   // ---- flow: HTML boxes joined by arrows; a row on wide screens, a column on narrow ones ----
@@ -115,7 +120,9 @@
     const d = h("details", { style: "--c:" + color, "data-path": f.path, "data-change": owner || "" });
     d._file = f;
     const n = noteCount(f);
-    d.append(h("summary", {}, pathLabel(f), n ? h("span", { class: "tagn" }, n + " note" + (n > 1 ? "s" : "")) : null, h("span", { class: "num" }, h("span", { class: "add" }, "+" + f.add), " ", h("span", { class: "del" }, "−" + f.del))));
+    const lab = pathLabel(f);
+    if (f.role) lab.append(h("span", { class: "role" }, f.role));
+    d.append(h("summary", {}, lab, n ? h("span", { class: "tagn" }, n + " note" + (n > 1 ? "s" : "")) : null, h("span", { class: "num" }, h("span", { class: "add" }, "+" + f.add), " ", h("span", { class: "del" }, "−" + f.del))));
     d.addEventListener("toggle", () => d.open && ensureDiff(d));
     return d;
   }
@@ -139,18 +146,19 @@
     if (c.files.some(noteCount)) meta.append(h("button", { class: "lnk", type: "button", onclick: e => e.currentTarget.closest(".chg").querySelectorAll("details[data-path]").forEach(d => { if (noteCount(d._file)) { d.closest("details.more")?.setAttribute("open", ""); d.open = true; ensureDiff(d); } }) }, "Open noted files"));
     const body = h("div", { class: "body" }, html("p", {}, md(c.what || "")));
     if (c.before && c.after) body.append(h("div", { class: "ba" }, h("div", {}, h("span", {}, "Before"), html("p", {}, md(c.before))), h("i", { "aria-hidden": "true" }, "→"), h("div", {}, h("span", {}, "After"), html("p", {}, md(c.after)))));
-    if (c.why) body.append(html("p", { class: "why" }, "<b>Why:</b> " + md(c.why)));
+    // A missing reason is shown, not hidden: the reader learns the sources don't say.
+    body.append(html("p", { class: "why" + (c.why ? "" : " unknown") }, "<b>Why:</b> " + (c.why ? md(c.why) : "not stated in the commit or PR.")));
+    if (c.instead) body.append(html("p", { class: "why" }, "<b>Not chosen:</b> " + md(c.instead)));
     if (c.risk) body.append(html("p", { class: "why" }, `<b>Risk (${c.risk.level}):</b> ` + md(c.risk.t)));
     body.append(fileList(c.files, color, c.id));
     return h("article", { class: "chg", id: "c-" + c.id, style: "--c:" + color, tabindex: "-1" }, h("header", {}, h("span", { class: "n" }, String(i + 1)), h("div", {}, h("h4", {}, c.title), meta)), body);
   }
   // Opens the file (inside its change when known), builds its diff, and marks the line.
   function openFile(w) {
-    setDepth("depth", false);
     const q = `details[data-path="${CSS.escape(w.at)}"]`;
     const d = (w.change && document.querySelector(`#c-${CSS.escape(w.change)} ${q}`)) || document.querySelector(q);
     if (!d) return;
-    d.closest("details.more")?.setAttribute("open", ""); d.open = true; ensureDiff(d);
+    reveal(d); ensureDiff(d);
     document.querySelectorAll("tr.here").forEach(x => x.classList.remove("here"));
     const tr = w.line && d.querySelector(`tr[data-n="${w.line}"]`);
     if (tr) { tr.classList.add("here"); tr.setAttribute("tabindex", "-1"); }
@@ -159,7 +167,9 @@
 
   const STATE = { passed: ["Passed", "teal", 1], reported: ["Reported", "sky"], partial: ["Partial", "orange"], failed: ["Failed", "rose", 1], skipped: ["Skipped", "orange"], "not run": ["Not run", "rose"] };
   const chip = (label, t, solid) => h("span", { class: "chip" + (solid ? " solid" : ""), style: `--tone:var(--c-${t})` }, label);
-  let setDepth = () => {};
+  let uid = 0, syncAll = () => {};
+  // Opens every collapsed section that contains el (its In-depth group, a folded file list, the file itself).
+  const reveal = el => { for (let p = el.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) p.open = true; };
   function block(b) {
     let n;
     if (b.h3) n = h("h3", { class: "h3" }, b.h3);
@@ -175,13 +185,29 @@
     else if (b.pic) n = pic(b.pic);
     else if (b.overview) {
       n = h("div", { class: "ov" });
-      SPEC.changes.forEach((c, j) => n.append(h("a", { href: "#depth/c-" + c.id, style: "--c:" + colorOf(c.id), "aria-label": `View change ${j + 1}: ${c.title} (In depth)`, onclick: e => { e.preventDefault(); go("c-" + c.id); } },
+      SPEC.changes.forEach((c, j) => n.append(h("a", { href: "#c-" + c.id, style: "--c:" + colorOf(c.id), "aria-label": `View change ${j + 1}: ${c.title}`, onclick: e => { e.preventDefault(); go("c-" + c.id); } },
         h("span", { class: "n" }, String(j + 1)), h("div", {}, h("b", {}, c.title), html("small", {}, md(c.after || ""))), h("span", { class: "ovk" }, (c.kind || "change") + (c.risk && c.risk.level !== "low" ? " · " + c.risk.level + " risk" : ""), h("span", { class: "go", "aria-hidden": "true" }, " →")))));
     }
     else if (b.changes) { n = h("div", { class: "stack" }); SPEC.changes.forEach((c, j) => n.append(changeCard(c, j))); }
     else if (b.where) {
       n = h("ol", { class: "where" });
       b.where.forEach(w => n.append(h("li", {}, h("div", {}, h("button", { type: "button", onclick: () => openFile(w) }, w.at + (w.line ? ":" + w.line : "")), w.change ? h("span", { class: "wc", style: "color:" + colorOf(w.change) }, "change " + changeNo(w.change)) : null, html("p", {}, md(w.t))))));
+    }
+    // Things a reviewer should confirm personally (kept to three: a forcing function, not a form).
+    else if (b.confirm) { n = h("ul", { class: "confirm" }); b.confirm.forEach((t, i) => { const id = "cf-" + (++uid); n.append(h("li", {}, h("input", { type: "checkbox", id }), html("label", { for: id }, md(t)))); }); }
+    // Questions only the author can answer.
+    else if (b.ask) { n = h("ul", { class: "ask" }); b.ask.forEach(t => n.append(html("li", {}, md(t)))); }
+    // How much of the change needs reading, computed from the diff by the build.
+    else if (b.budget) {
+      const g = SPEC.budget || { read: 0, total: 0, skim: [] }, fmt = x => x.toLocaleString("en-US");
+      n = h("div", { class: "budget" }, html("p", {}, `About <strong>${fmt(g.read)}</strong> of ${fmt(g.total)} changed lines need reading.`));
+      if (g.skim.length) { const p = html("p", { class: "skim" }, "<b>Safe to skim:</b> " + g.skim.map(s => `${s.files} ${s.label} file${s.files > 1 ? "s" : ""} (${fmt(s.lines)} lines)`).join(", ") + ". "); if (document.getElementById("other") || SPEC.others?.length) p.append(h("a", { href: "#other", onclick: e => { e.preventDefault(); go("other"); } }, "Other files")); n.append(p); }
+    }
+    // A worked example: real values, one row marked (concrete first, then the rule).
+    else if (b.trace) {
+      const t = b.trace, tb = h("tbody");
+      t.rows.forEach((r, i) => tb.append(h("tr", { class: i === t.mark ? "mark" : "" }, ...r.map((c, j) => h(j === 0 ? "th" : "td", j === 0 ? { scope: "row" } : {}, String(c))))));
+      n = h("div", { class: "trace", role: "region", "aria-label": t.label || "Worked example", tabindex: "0" }, h("table", {}, h("thead", {}, h("tr", {}, ...t.cols.map(c => h("th", { scope: "col" }, c)))), tb));
     }
     else if (b.otherFiles) { n = h("div", { class: "stack" }); (SPEC.others || []).forEach(o => n.append(h("h3", { class: "h3" }, `${o.role} · ${o.files.length} file${o.files.length === 1 ? "" : "s"}`), o.note ? html("p", { class: "why" }, md(o.note)) : null, fileList(o.files, "var(--muted)"))); }
     if (!n) return null;
@@ -197,19 +223,21 @@
     set(cur);
   }
 
-  // Jump to an element: switch to In depth if it lives there, then scroll and focus.
+  // Jump to an element: open the sections around it, then scroll and focus.
   function go(id) {
     const el = document.getElementById(id); if (!el) return;
-    if (el.closest(".deep")) setDepth("depth", false);
-    try { history.pushState(null, "", "#" + (document.documentElement.dataset.depth === "depth" ? "depth/" : "summary/") + id); } catch (e) {}
-    requestAnimationFrame(() => { el.scrollIntoView({ block: "start" }); el.focus?.({ preventScroll: true }); });
+    reveal(el);
+    try { history.pushState(null, "", "#" + id); } catch (e) {}
+    requestAnimationFrame(() => { el.scrollIntoView({ block: "start" }); el.focus?.({ preventScroll: true }); drawCharts(); });
   }
 
   function render(spec) {
     SPEC = spec;
     document.title = spec.title || spec.brand.name;
     const shell = h("div", { class: "shell" });
-    const sw = h("div", { class: "sw", role: "group", "aria-label": "Level of detail" }), toc = h("nav", { "aria-label": "Contents" }), th = h("div", { class: "sw three", role: "group", "aria-label": "Colour theme" });
+    // One control opens or closes every question's In-depth section at once.
+    const sw = h("button", { type: "button", class: "exall", "aria-pressed": "false", onclick: () => { const groups = [...document.querySelectorAll("details.dgroup")], open = !groups.every(g => g.open); groups.forEach(g => { g.open = open; }); } }, "Expand all");
+    const toc = h("nav", { "aria-label": "Contents" }), th = h("div", { class: "sw three", role: "group", "aria-label": "Colour theme" });
     const menu = h("details", { class: "menu", open: "" }, h("summary", {}, "Contents"), h("div", { class: "panel" }, toc, h("div", { class: "foot" }, h("div", { class: "lbl" }, "Theme"), th)));
     // Desktop always shows the contents; a phone opens them from the bar.
     const phone = matchMedia("(max-width:900px)");
@@ -219,6 +247,16 @@
     document.body.append(h("a", { class: "skip", href: "#main" }, "Skip to content"), shell);
     main.append(html("h1", {}, md(spec.answer)));
     if (spec.sub1) main.append(h("p", { class: "sub1" }, spec.sub1));
+    // The reader's next step, then what was and wasn't verified: both on the first screen.
+    if (spec.move) main.append(h("div", { class: "move" }, h("span", { class: "lbl" }, "Your move"), html("p", {}, md(spec.move))));
+    if (spec.status) {
+      const st = spec.status, strip = h("div", { class: "status", "aria-label": "Verification" });
+      st.items.forEach(([state, count]) => { const [lab, t, solid] = STATE[state] || [state, "blue"]; strip.append(h("span", { class: "chip" + (solid ? " solid" : ""), style: `--tone:var(--c-${t})` }, `${count} ${lab.toLowerCase()}`)); });
+      if (st.note) strip.append(h("span", { class: "snote" }, st.note));
+      if (st.sources) strip.append(h("a", { href: "#sources", class: "snote", onclick: e => { e.preventDefault(); go("sources"); } }, `${st.sources} source${st.sources > 1 ? "s" : ""}`));
+      if (st.checkedOn) strip.append(h("span", { class: "snote" }, "checked " + st.checkedOn));
+      main.append(strip);
+    }
     const tocLink = (id, title, cls, color, n) => { const a = h("a", { href: "#" + id, class: cls || "", "data-t": id, onclick: e => { e.preventDefault(); if (matchMedia("(max-width:900px)").matches) menu.open = false; go(id); } }); if (color) a.append(h("span", { class: "d", style: "--c:" + color }, n || "")); a.append(title); toc.append(a); };
     spec.questions.forEach((q, i) => {
       const color = `var(--c-${q.color})`;
@@ -230,11 +268,20 @@
         if (b.changes) SPEC.changes.forEach((c, j) => tocLink("c-" + c.id, c.title, "sub deep", colorOf(c.id), String(j + 1)));
         else if (b.toc) { n.id = n.id || b.id || q.id + "-" + b.toc.toLowerCase().replace(/[^a-z0-9]+/g, "-"); tocLink(n.id, b.toc, "sub " + (b.level === "deep" ? "deep" : "")); } });
       shared.forEach(n => n && sec.append(n));
-      const dg = h("div", { class: "deep dgroup" });
-      if (q.depth) dg.append(html("div", { class: "prose" }, q.depth));
-      if (q.deepPic) dg.append(pic(q.deepPic));
-      deep.forEach(n => dg.append(n));
-      if (dg.children.length) sec.append(dg);
+      // In depth for this question only, collapsed. Its label lists what is inside, so the reader knows whether to open it.
+      const body = h("div", { class: "dbody" });
+      if (q.depth) body.append(html("div", { class: "prose" }, q.depth));
+      if (q.deepPic) body.append(pic(q.deepPic));
+      deep.forEach(n => body.append(n));
+      if (body.children.length) {
+        // The label is the section's own headings, or else the opening words of its text.
+        const heads = deep.filter(n => n.matches && n.matches("h3")).map(n => n.textContent.replace(/,? in reading order$/i, ""));
+        const opening = q.depth ? q.depth.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 10).join(" ").replace(/[.,;:]$/, "") + "…" : "";
+        const label = heads.length ? heads.slice(0, 4).join(" · ") : opening || "more detail";
+        const dg = h("details", { class: "dgroup" }, h("summary", {}, h("span", { class: "dl" }, "In depth"), h("span", { class: "dp" }, label)), body);
+        dg.addEventListener("toggle", () => { drawCharts(); syncAll(); });
+        sec.append(dg);
+      }
       main.append(sec);
     });
     (spec.appendix || []).forEach(a => {
@@ -251,22 +298,14 @@
     if (foot) main.append(h("p", { class: "checked pagefoot" }, foot));
     main.append(h("div", { id: "end", "aria-hidden": "true" }));
 
-    // Depth switch: keep the question you are reading at the same place on screen.
-    const set = (m, keep = true) => {
-      const anchor = keep && [...main.querySelectorAll("section.q")].find(x => x.getBoundingClientRect().bottom > 90), off = anchor && anchor.getBoundingClientRect().top;
-      document.documentElement.dataset.depth = m;
-      sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
-      if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - off);
-      const id = decodeURIComponent(location.hash.slice(1)).replace(/^(depth|summary)\/?/, "");
-      try { history.replaceState(null, "", location.pathname + location.search + "#" + m + (id ? "/" + id : "")); } catch (e) {}
-      drawCharts();
-    };
-    [["summary", "Summary"], ["depth", "In depth"]].forEach(([m, t]) => sw.append(h("button", { type: "button", "data-m": m, onclick: () => set(m) }, t)));
-    setDepth = set;
-    // The hash carries the mode and/or a target: "#depth", "#summary/why", "#depth/c-cache", or a plain id.
+    // The Expand all button follows the sections' state.
+    syncAll = () => { const groups = [...document.querySelectorAll("details.dgroup")], all = groups.length && groups.every(g => g.open); sw.textContent = all ? "Collapse all" : "Expand all"; sw.setAttribute("aria-pressed", String(!!all)); };
+    // The hash is a target id; older links ("#depth", "#depth/c-x", "#summary/why") still work, and "#depth" opens everything.
     const hash = decodeURIComponent(location.hash.slice(1)), parts = hash.split("/"), mode = parts[0], target = ["depth", "summary"].includes(mode) ? parts.slice(1).join("/") : hash;
     const tEl = target && document.getElementById(target);
-    set(mode === "depth" || (tEl && tEl.closest(".deep")) ? "depth" : "summary", false);
+    if (mode === "depth" && !target) document.querySelectorAll("details.dgroup").forEach(g => { g.open = true; });
+    if (tEl) reveal(tEl);
+    syncAll();
     theme(th);
     if (phone.matches) menu.open = false;
     // Active entry: the last visible section or card whose top has passed the top band.
@@ -277,7 +316,10 @@
     drawCharts();
     // For scripts/shot.mjs: ?open=1 opens every noted file, ?y=N scrolls; data-h/-overflow report size.
     const qs = new URLSearchParams(location.search);
-    if (qs.get("open")) document.querySelectorAll(".chg details[data-path]").forEach(d => { if (noteCount(d._file)) { d.closest("details.more")?.setAttribute("open", ""); d.open = true; ensureDiff(d); } });
+    // ?expand=1 opens every In-depth section; ?open=1 also opens every noted file.
+    if (qs.get("expand") || qs.get("open")) { document.querySelectorAll("details.dgroup").forEach(g => { g.open = true; }); syncAll(); }
+    if (qs.get("open")) document.querySelectorAll(".chg details[data-path]").forEach(d => { if (noteCount(d._file)) { reveal(d); ensureDiff(d); } });
+    drawCharts();
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (tEl) tEl.scrollIntoView({ block: "start" });
       const d = document.documentElement; d.dataset.h = String(Math.ceil(d.scrollHeight)); d.dataset.overflow = String(Math.max(0, d.scrollWidth - innerWidth)); mark();
@@ -285,5 +327,6 @@
       if (qs.get("y")) { d.style.overflow = "hidden"; shell.style.transform = `translateY(-${+qs.get("y")}px)`; }
     }));
   }
-  window.EX = { render, chart, h, s, html, md, esc, text };
+  // go, openFile and reveal are for scripts/serve.mjs's question panel, which points back into the page.
+  window.EX = { render, chart, h, s, html, md, esc, text, go, openFile, reveal };
 })();

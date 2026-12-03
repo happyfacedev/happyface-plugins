@@ -32,7 +32,10 @@ const MAX_CHANGES = 6;            // more than six cards stops reading as a stor
 const EDGE = 0.82;                // a chart label past 82% of the x range runs off the right edge unless anchored at its end
 const COLORS = ["blue", "violet", "orange", "sky", "plum", "rose", "teal"];
 const STATES = ["passed", "reported", "partial", "failed", "skipped", "not run"];
-const BLOCKS = ["h3", "items", "checks", "steps", "list", "rows", "html", "pic", "overview", "changes", "where", "otherFiles"];
+const BLOCKS = ["h3", "items", "checks", "steps", "list", "rows", "html", "pic", "overview", "changes", "where", "otherFiles", "confirm", "ask", "budget", "trace"];
+const MOVE_WORDS = 25;            // one line the reader acts on
+const LEAD_WORDS = 22;            // a first sentence a skimmer can take in alone (aim 18)
+const FILLER = /^(this|there|it|in order to|basically|so)\b/i;
 const BLOCK_EXTRA = ["level", "toc", "id"];
 const words = t => String(t || "").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 const plain = t => String(t || "").replace(/<[^>]+>/g, " ");
@@ -52,11 +55,17 @@ else {
   if (words(spec.answer) > ANSWER_WORDS) warn(`answer is ${words(spec.answer)} words; aim for ${ANSWER_WORDS} or fewer.`);
   if ((spec.answer.match(/\*\*/g) || []).length > 4) err("answer bolds more than two phrases; bold at most two.");
 }
-for (const k of ["answer", "sub1"]) {
+if (spec.move) {
+  if (words(spec.move) > MOVE_WORDS) warn(`move is ${words(spec.move)} words; keep it to ${MOVE_WORDS}: the one thing the reader should do.`);
+  if (spec.changes && !/changes?\s*\d|decid|decision|nothing to do/i.test(spec.move)) warn('move should name a numbered change, a decision, or say "Nothing to do".');
+} else if (spec.changes) note('no "move": the first screen does not tell the reader what to do (a numbered change to review, a decision, or "Nothing to do").');
+for (const k of ["answer", "sub1", "move"]) {
   if (/you asked/i.test(spec[k] || "")) err(`${k}: don't echo the request ("You asked"); answer it.`);
   const hits = [...new Set(plain(spec[k]).match(JARGON) || [])];
   if (hits.length > 1) warn(`${k}: shows internal names (${hits.slice(0, 4).join(", ")}); the top of the page is for anyone.`);
 }
+// Starter questions for the question panel (scripts/serve.mjs); a plain page ignores them.
+if (spec.prompts !== undefined && (!Array.isArray(spec.prompts) || !spec.prompts.length || spec.prompts.length > 4 || spec.prompts.some(p => typeof p !== "string" || !p.trim() || p.length > 90))) err("prompts: 1–4 starter questions, each under 90 characters.");
 if (!Array.isArray(spec.questions) || !spec.questions.length) err("questions: give 3–5, usually 4.");
 else {
   if (spec.questions.length < 3 || spec.questions.length > 5) note(`${spec.questions.length} questions; 4 is the default (3–5 when a fourth would pad or two would merge).`);
@@ -82,6 +91,7 @@ function checkPic(p, at) {
     if (p.fromChanges) { if (!spec.changes) err(`${at}: bars "fromChanges" needs spec.changes and --diff.`); }
     else if (!Array.isArray(p.rows) || !p.rows.length) err(`${at}: bars needs rows: [{ label, parts: [n, …] }], or "fromChanges": true in a code change.`);
     else p.rows.forEach((r, i) => { if (!r.label || !Array.isArray(r.parts) || !r.parts.length || r.parts.some(v => !Number.isFinite(v) || v < 0)) err(`${at}.rows[${i}]: needs a label and non-negative numeric parts.`); });
+    if (p.ref && (!Number.isFinite(p.ref.value) || p.ref.value < 0 || !p.ref.label)) err(`${at}: ref needs { value: a number in the bars' unit, label: "30 s limit" }.`);
   } else if (p.kind === "flow") {
     const n = (p.steps || []).length;
     if (n < 2 || n > 5) err(`${at}: flow needs 2–5 steps (got ${n}).`);
@@ -104,7 +114,10 @@ function checkBlock(b, at) {
   const extra = keys.filter(k => !BLOCKS.includes(k)); if (extra.length) warn(`${at}: unknown key(s) ${extra.join(", ")} are ignored.`);
   if (b.level && !["deep", "shallow"].includes(b.level)) err(`${at}: level must be "deep" or "shallow".`);
   const kind = kinds[0]; allBlocks.push(b);
-  if (["items", "checks", "steps", "list", "rows", "where"].includes(kind) && (!Array.isArray(b[kind]) || !b[kind].length)) err(`${at}: an empty "${kind}" block; fill it or delete it and its heading.`);
+  if (["items", "checks", "steps", "list", "rows", "where", "confirm", "ask"].includes(kind) && (!Array.isArray(b[kind]) || !b[kind].length)) err(`${at}: an empty "${kind}" block; fill it or delete it and its heading.`);
+  if ((kind === "confirm" || kind === "ask") && b[kind].length > 3) warn(`${at}: ${b[kind].length} entries in "${kind}"; keep it to three, the ones that matter most.`);
+  if (kind === "budget" && !spec.changes) err(`${at}: "budget" needs spec.changes and --diff.`);
+  if (kind === "trace") { const t = b.trace || {}; if (!Array.isArray(t.cols) || !Array.isArray(t.rows) || !t.rows.length) err(`${at}: trace needs cols: [...] and rows: [[...], …].`); else t.rows.forEach((r, i) => { if (!Array.isArray(r) || r.length !== t.cols.length) err(`${at}.trace.rows[${i}]: ${Array.isArray(r) ? r.length : 0} cells for ${t.cols.length} columns.`); }); if (t.rows && t.rows.length > 8) warn(`${at}: a trace of ${t.rows.length} rows; 3–6 well-chosen cases teach more.`); }
   if (kind === "checks") b.checks.forEach((c, i) => { if (!STATES.includes(c.state)) err(`${at}.checks[${i}].state: "${c.state}" is not one of ${STATES.join(", ")}.`); if (!c.t) err(`${at}.checks[${i}]: t is required.`); if (["skipped", "not run", "partial"].includes(c.state) && !c.sub) warn(`${at}.checks[${i}]: say why in sub (who skipped it, what is missing).`); });
   if (kind === "items") b.items.forEach((x, i) => { if (!x.chip || !x.t) err(`${at}.items[${i}]: chip and t are required.`); if (x.tone && !COLORS.includes(x.tone)) err(`${at}.items[${i}].tone: one of ${COLORS.join(", ")}.`); });
   if (kind === "pic") checkPic(b.pic, at + ".pic");
@@ -118,6 +131,9 @@ const ids = new Set();
   if (q.color && !COLORS.includes(q.color)) err(`${at}: color must be one of ${COLORS.join(", ")}.`);
   if (q.q && !q.q.trim().endsWith("?")) warn(`${at}: a question ends with "?".`);
   if (words(q.summary) > SUMMARY_WORDS) warn(`${at}: summary is ${words(q.summary)} words; keep it under ${SUMMARY_WORDS}.`);
+  // A skimmer reads the heading and the first sentence: that sentence must answer the question alone.
+  const firstText = plain(q.summary).replace(/\s+/g, " ").trim(), first = (firstText.match(/^.*?[.!?](\s|$)/) || [firstText])[0];
+  if (firstText && !/^<ul/.test(q.summary.trim())) { if (words(first) > LEAD_WORDS) warn(`${at}: the first sentence of the summary is ${words(first)} words; make it answer "${q.q}" on its own in about 18.`); if (FILLER.test(first)) warn(`${at}: the summary opens with "${first.split(" ")[0]}"; start with the answer's subject and verb.`); }
   checkPic(q.pic, at + ".pic"); checkPic(q.deepPic, at + ".deepPic");
   (q.blocks || []).forEach((b, j) => checkBlock(b, `${at}.blocks[${j}]`));
   // Everything Summary shows for this question: the lead, the shared picture's text, shared blocks.
@@ -188,7 +204,15 @@ if (diffPath || spec.changes) {
       });
       const size = owned.reduce((s, x) => s + x.add + x.del, 0);
       if (["fix", "feature", "security"].includes(c.kind) && size > 30 && !(c.notes || []).length) warn(`${at}: a ${c.kind} with ${size} changed lines has no notes; point the reviewer at the lines that matter.`);
-      return { id: c.id, kind: c.kind || "change", title: c.title, short: c.short, what: c.what, why: c.why, before: c.before, after: c.after, risk: c.risk, add: owned.reduce((s, x) => s + x.add, 0), del: owned.reduce((s, x) => s + x.del, 0), files: owned };
+      // Each collapsed file says what it does here: the author's role phrase, else its first note's opening words.
+      for (const f of owned) {
+        const given = c.roles && Object.entries(c.roles).find(([p]) => f.path === p || f.path.endsWith("/" + p));
+        const firstNote = Object.values(f.notes)[0];
+        f.role = given ? given[1] : firstNote ? firstNote.replace(/[`*]/g, "").split(/\s+/).slice(0, 6).join(" ").replace(/[.,;:]$/, "") + (firstNote.split(/\s+/).length > 6 ? "…" : "") : undefined;
+        if (given && words(given[1]) > 6) warn(`${at}: role for ${f.path} is ${words(given[1])} words; keep it to 6.`);
+      }
+      if (c.roles) for (const p of Object.keys(c.roles)) if (!owned.some(f => f.path === p || f.path.endsWith("/" + p))) err(`${at}: roles names "${p}", which is not one of this change's files.`);
+      return { id: c.id, kind: c.kind || "change", title: c.title, short: c.short, what: c.what, why: c.why, instead: c.instead, before: c.before, after: c.after, risk: c.risk, add: owned.reduce((s, x) => s + x.add, 0), del: owned.reduce((s, x) => s + x.del, 0), files: owned };
     });
     const owners = {}; spec.changes.forEach(c => c.files.forEach(x => (owners[x.path] = owners[x.path] || []).push(c.id)));
     const shared = Object.entries(owners).filter(([, v]) => v.length > 1);
@@ -221,12 +245,27 @@ if (diffPath || spec.changes) {
     const fill = p => { if (p && p.kind === "bars" && p.fromChanges) { p.rows = spec.changes.map(c => ({ label: c.short || c.title, parts: [c.add, c.del], note: `+${c.add} −${c.del} · ${c.files.length} file${c.files.length === 1 ? "" : "s"}` })); p.colors = p.colors || ["teal", "rose"]; p.legend = p.legend || ["lines added", "lines removed"]; } };
     for (const q of spec.questions || []) { fill(q.pic); fill(q.deepPic); (q.blocks || []).forEach(b => fill(b.pic)); }
     spec.total = { files: files.length, add: files.reduce((s, x) => s + x.add, 0), del: files.reduce((s, x) => s + x.del, 0) };
+    // Reading budget: lines in source files that changes explain; tests, docs and "others" are safe to skim.
+    const kindOf = p => /(^|\/)(tests?|__tests__|integration_test)\/|[._-](test|spec)\.[a-z]+$/.test(p) ? "test" : /\.(md|mdx|txt|arb)$|(^|\/)(docs?|tickets|decisions|adrs?)\//i.test(p) ? "doc" : "source";
+    const skim = {}, add = (label, f) => { const s = (skim[label] = skim[label] || { label, files: 0, lines: 0 }); s.files++; s.lines += f.add + f.del; };
+    let read = 0; const counted = new Set();
+    for (const c of spec.changes) for (const f of c.files) { if (counted.has(f.path)) continue; counted.add(f.path); const k = kindOf(f.path); if (k === "source" && f.lines.length) read += f.add + f.del; else add(k === "test" ? "test" : k === "doc" ? "docs" : "moved", f); }
+    for (const o of spec.others) for (const f of o.files) if (!counted.has(f.path)) { counted.add(f.path); add(o.role || "other", f); }
+    spec.budget = { read, total: spec.total.add + spec.total.del, skim: Object.values(skim).sort((a, b) => b.lines - a.lines) };
     const totals = `${spec.total.files} files · +${spec.total.add.toLocaleString("en-US")} −${spec.total.del.toLocaleString("en-US")}`;
     if (spec.brand && !spec.brand.sub) spec.brand.sub = totals; else if (spec.brand && spec.brand.sub.includes("{totals}")) spec.brand.sub = spec.brand.sub.replace("{totals}", totals);
   }
 }
 for (const k of Object.keys(spec)) if (k.startsWith("_")) delete spec[k];
 spec.built = new Date().toISOString().slice(0, 10);
+// Verification strip for the first screen: counts of each check state, or the sources behind a concept page.
+{
+  const ORDER = ["passed", "reported", "partial", "failed", "skipped", "not run"], counts = {};
+  for (const b of allBlocks) for (const c of b.checks || []) counts[c.state] = (counts[c.state] || 0) + 1;
+  const items = ORDER.filter(s => counts[s]).map(s => [s, counts[s]]);
+  const dated = String(spec.checked || "").match(/\b\d{1,2} [A-Z][a-z]{2} \d{4}\b|\b\d{4}-\d{2}-\d{2}\b/);
+  if (items.length || (spec.sources || []).length) spec.status = { items, note: items.length && !counts.passed ? "Nothing was re-run for this page." : null, sources: (spec.sources || []).length, checkedOn: dated ? dated[0] : null };
+}
 
 notes.forEach(m => console.error("note: " + m));
 warns.forEach(m => console.error("warning: " + m));

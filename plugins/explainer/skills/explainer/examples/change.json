@@ -2,9 +2,10 @@
  "brand": { "name": "Example: per-user search cache", "sub": "A made-up change · {totals}" },
  "answer": "A repeated search can now reuse **a saved result for five minutes** instead of calling the search engine again, and **a failed search is no longer retried**.",
  "sub1": "A small invented change that shows every part of a code-change explainer.",
+ "move": "Review change 1 before merging, especially the removed retry. Change 2 is a test that was never run.",
  "questions": [
   { "id": "adds", "q": "What does it add?", "color": "teal",
-    "summary": "<p>Run the same search twice within five minutes and the second answer <b>skips the search engine</b>: it comes from results saved for you alone. Other people's searches never share yours.</p>",
+    "summary": "<p>A repeat search within five minutes <b>skips the search engine</b>. The answer comes from results saved for you alone; other people's searches never share yours.</p>",
     "depth": "<p><code>handle()</code> asks <code>cached(user, query)</code> first and returns a hit without calling <code>search()</code>. On a miss it searches once and saves the result with <code>remember()</code>. Entries are keyed by user and query; after <code>TTL_MS</code> (five minutes) they stop being served, but nothing removes them.</p>",
     "pic": { "kind": "compare", "label": "Before and after for a repeated search",
       "left": { "title": "Before", "color": "rose", "rows": [{ "t": "Every search hits the engine", "sub": "even an identical one a second later" }, { "t": "Failures retried 3 times", "sub": "slow when the engine is down" }] },
@@ -37,11 +38,16 @@
        { "state": "not run", "t": "Unit test: a repeat lookup by the same user hits the cache", "sub": "Illustrative diff, never executed. The test calls the cache directly and checks a second user gets nothing." },
        { "state": "not run", "t": "Expiry after five minutes", "sub": "No test advances the clock." } ], "level": "deep" },
      { "h3": "Where to look first", "level": "deep" },
+     { "budget": true, "level": "deep" },
      { "where": [
        { "at": "src/search/cache.ts", "match": "Date.now() - hit.at > TTL_MS", "t": "Expiry is checked only on read, so old entries are never removed.", "change": "cache" },
        { "at": "src/search/handler.ts", "match": "if (hit) return hit", "t": "The cache is consulted before the engine; a hit skips it entirely.", "change": "cache" } ], "level": "deep" },
      { "h3": "Not covered by any check", "level": "deep" },
-     { "list": ["The request handler's hit and miss paths.", "Behaviour under memory pressure.", "Several servers: each keeps its own cache."], "level": "deep" }
+     { "list": ["The request handler's hit and miss paths.", "Behaviour under memory pressure.", "Several servers: each keeps its own cache."], "level": "deep" },
+     { "h3": "Check yourself before merging", "level": "deep" },
+     { "confirm": ["A hit never reaches `search()`: read `handler.ts`, the line after `cached()`.", "An entry older than five minutes is not served: `cache.ts`, the `TTL_MS` check."], "level": "deep" },
+     { "h3": "Questions for the author", "level": "deep" },
+     { "ask": ["Is there a plan to remove expired entries, or to cap the cache's size?", "Why drop the retry entirely rather than retry once?"], "level": "deep" }
     ] }
  ],
  "changes": [

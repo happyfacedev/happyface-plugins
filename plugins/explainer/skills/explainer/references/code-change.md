@@ -55,6 +55,10 @@ Each question has its own job; none repeats another.
 
 When several changes are equally important, "What matters most?" takes the one users notice most; if none is user-facing, the riskiest.
 
+Above the questions, `move` tells the reader what to do: which numbered changes need review before merging, a decision to make, or "Nothing to do". The build draws the verification strip under it from your `checks`.
+
+Under "What are the risks?", In depth, end with two short lists: `{ "h3": "Check yourself before merging", "level": "deep" }, { "confirm": [...], "level": "deep" }` (≤ 3 things to confirm personally, each naming where) and, when the sources leave something open, `{ "h3": "Questions for the author", "level": "deep" }, { "ask": [...], "level": "deep" }` (≤ 3).
+
 ## 3. changes and notes
 
 ```json
@@ -74,6 +78,9 @@ When several changes are equally important, "What matters most?" takes the one u
 ```
 
 - `kind`: `fix`, `feature`, `change`, `refactor`, `perf`, `security`, `tests`, `docs`, `chore`. `short` labels the change's bar (≤ 28 characters).
+- `why` comes only from a commit, PR, issue or spec, quoted or paraphrased; "From the commit message." alone says nothing, so give the reason itself. When no source gives one, leave `why` out: the card prints "Why: not stated in the commit or PR.", and the open question belongs in `ask`.
+- `instead` (md, one sentence, optional): the alternative the sources say was rejected and why ("Not chosen: a longer timeout, because the host kills requests at 30 s."). Same rule: omit rather than guess.
+- `roles` (optional): `{ "session-index.ts": "time-boxed refresh loop" }`, ≤ 6 words per file, shown on the collapsed file row so the reader knows what is inside. Files without a role show the opening words of their first note.
 - `files`: paths or globs. `*` matches within one folder, `**/` zero or more folders, a lone `**` anything. Every file in the diff belongs to a change or to `others`, never both.
 - A file can belong to two changes when it truly serves both (a version file bumped by two releases); the build notes it.
 - `notes` go on lines of the change's own files. Give exactly one of `"match"` (text on the line; added lines first, then unchanged; `"removed": true` for removed lines; `"nth": 2` when the text repeats), `"line"` (new-side number) or `"old"` (removed line's old number). A fix, feature or security change over 30 lines needs at least one note.
@@ -83,12 +90,13 @@ When several changes are equally important, "What matters most?" takes the one u
 
 ```json
 { "level": "deep", "h3": "Where to look first", "toc": "Where to look first" },
+{ "level": "deep", "budget": true },
 { "level": "deep", "where": [
   { "at": "src/search/cache.ts", "match": "if (Date.now() >= deadline)", "t": "md: what to check here.", "change": "cache" }
 ] }
 ```
 
-Put it in "What changed?", before the change cards. `at` is a path from the diff (a unique ending is enough), `change` the change it belongs to. Point at a line with `"match"` or `"line"`, or at the whole file with neither. Clicking opens the file inside that change, scrolls to the line and marks it. Order: behaviour changes and anything hard to undo first.
+Put it in "What changed?", before the change cards. `{ "budget": true }` prints, from the diff, how many changed lines need reading and what is safe to skim (tests, docs, generated and housekeeping files). Never let the reading order fall back to the alphabet. `at` is a path from the diff (a unique ending is enough), `change` the change it belongs to. Point at a line with `"match"` or `"line"`, or at the whole file with neither. Clicking opens the file inside that change, scrolls to the line and marks it. Order: behaviour changes and anything hard to undo first.
 
 ## 5. checks
 

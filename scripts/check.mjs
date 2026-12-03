@@ -21,6 +21,12 @@ for (const f of SHARED) {
   console.log(`${same ? 'ok  ' : 'FAIL'} shared ${f}${same ? '' : ': the two copies differ'}`);
   if (!same) failed++;
 }
+// explainer's Ask mode runs its model through visualize-interactive's locked-down clients, copied unchanged.
+{
+  const same = readFileSync(join(I, 'scripts/clients.mjs'), 'utf8') === readFileSync(join(E, 'scripts/lib/clients.mjs'), 'utf8');
+  console.log(`${same ? 'ok  ' : 'FAIL'} shared clients.mjs (visualize-interactive, explainer)${same ? '' : ': the two copies differ'}`);
+  if (!same) failed++;
+}
 
 const out = mkdtempSync(join(tmpdir(), 'happyface-check-'));
 const run = (label, args) => {

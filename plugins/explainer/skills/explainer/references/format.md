@@ -26,10 +26,12 @@
 | `title` | no | Browser tab name. Default: `brand.name`. |
 | `answer` | yes | *md*. One or two sentences, ≤ 45 words, ≤ 2 bold phrases. |
 | `sub1` | no | One short line under the answer: the window or scope, in words anyone reads. |
+| `move` | code: yes | *md*, ≤ 25 words, shown under `sub1` as "Your move": the one thing to do (numbered changes to review, a decision, or "Nothing to do"). The build then draws a verification strip from the `checks` blocks (or the sources count and the date in `checked`). |
 | `questions` | yes | 3–5, usually 4. |
 | `appendix` | no | Sections after the questions: `[{ "id", "title", "level": "deep", "blocks": [...] }]`. |
 | `sources` | no | `[{ "label", "url", "note" }]`. `url` is an http(s) link or a `#section`. |
 | `checked` | no | How and when facts were checked. Shown at the foot of every page, with the range and build date. |
+| `prompts` | no | Ask mode only: 1–4 starter questions for the empty panel, each under 90 characters (`interactive.md`). |
 | `range` | code only | `{ "base", "head", "branch" }`, written by the skeleton. Shown at the foot. |
 | `changes`, `others` | code only | See `code-change.md`. Requires `--diff`. |
 
@@ -60,9 +62,14 @@ Each block has exactly one of these keys (plus optional `level`, `toc`, `id`). E
 | steps | `{ "steps": [{ "t": "md", "sub": "md" }] }`, numbered. |
 | plain list | `{ "list": ["md", "md"] }`, e.g. what nothing covered. |
 | expandable rows | `{ "rows": [{ "title": "…", "meta": "short right label", "body": "html" }] }` |
+| reviewer checklist | `{ "confirm": ["md", "md", "md"] }`: things the reader should confirm personally, each an action naming where ("A tag push can never set the skip switch: read `release.yml` line 49."). ≤ 3, ticked off in the page. |
+| questions for the author | `{ "ask": ["Why 5 seconds per request rather than nearer the limit?"] }`: what the sources leave open, ≤ 3, each starting *Why*, *Was*, *Is* or *How*. |
+| worked example | `{ "trace": { "label": "…", "cols": ["Year", "÷ 4", "÷ 100", "÷ 400", "Leap year?"], "rows": [[1900, "yes", "yes", "no", "no"], …], "mark": 0 } }`: one concrete case worked through, 3–6 rows, `mark` highlights the row the text discusses. Values from a script. Put it in Summary (shared), not In depth. For a code change: input → old output → new output, from a test or fixture. |
 | prose | `{ "html": "…" }` |
 | picture | `{ "pic": { … } }` |
-| code only | `{ "overview": true }`, `{ "changes": true }`, `{ "where": [...] }`, `{ "otherFiles": true }`. See `code-change.md`. |
+| code only | `{ "overview": true }`, `{ "changes": true }`, `{ "where": [...] }`, `{ "budget": true }`, `{ "otherFiles": true }`. See `code-change.md`. |
+
+A concept page may end with a "Check yourself" appendix that asks for a prediction before showing the answer: `{ "id": "check", "title": "Check yourself", "blocks": [{ "rows": [{ "title": "Is 2100 a leap year? Decide before you open this.", "body": "<p><b>No.</b> It divides by 100 but not by 400.</p>" }] }] }`. 2–3 questions, each answerable from the page, no tricks. Never on a code change.
 
 ## Pictures
 
@@ -95,7 +102,7 @@ Up to 5 rows a side. Stacks vertically on a phone.
   "rows": [{ "label": "Search cache", "parts": [202, 43], "note": "+202 −43 · 13 files" }] }
 ```
 
-Rows of label, value and a proportional track; on a phone the track takes its own line. In a code change use `{ "kind": "bars", "label": "…", "fromChanges": true }`: the build draws one bar per change from the diff. Line counts measure size, not importance, so they belong In depth (`deepPic`) unless the reader asked about size.
+Rows of label, value and a proportional track, all on one scale; on a phone the track takes its own line. `"ref": { "value": 30, "label": "host limit: 30 s", "color": "rose" }` draws a limit in the same unit as a line across every track: use it whenever an amount matters because of a limit or an old value. In a code change use `{ "kind": "bars", "label": "…", "fromChanges": true }`: the build draws one bar per change from the diff. Line counts measure size, not importance, so they belong In depth (`deepPic`) unless the reader asked about size.
 
 ### chart: lines on axes
 

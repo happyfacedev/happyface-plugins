@@ -1,5 +1,5 @@
 {
   "name": "explainer",
-  "description": "Explain a code change, a concept or a process as one readable page: four plain questions, a Summary / In depth switch, true pictures, the real diff collapsed per file, and light and dark themes.",
+  "description": "Explain a code change, a concept or a process as one readable page: four plain questions each with a collapsed In depth section, true pictures, the real diff collapsed per file, and light and dark themes. Optionally served with a question panel: point at any part and ask a small, locked-down local model.",
   "author": { "name": "happyface" }
 }

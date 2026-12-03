@@ -9,7 +9,7 @@ The Claude Code marketplace for happyface. Add it once; every plugin listed here
 | `decide` | `decide@happyface` | Make decisions on a visual page, one at a time, by seeing what the change is about and what each option means | this repo, `plugins/decide/` |
 | `visualize` | `visualize@happyface` | Understand a concept as a visual storyboard, or a code change as a brief: what it does, its real code, where to look, every file | this repo, `plugins/visualize/` |
 | `visualize-interactive` | `visualize-interactive@happyface` | The same pages, where you click any part, a line of code included, and a small locked-down model answers | this repo, `plugins/visualize-interactive/` |
-| `explainer` | `explainer@happyface` | Explain a code change, a concept or a process as one readable page: four plain questions, Summary or In depth, the real diff collapsed per file, light and dark | this repo, `plugins/explainer/` |
+| `explainer` | `explainer@happyface` | Explain a code change, a concept or a process as one readable page: four plain questions each with a collapsed In depth, the real diff collapsed per file, light and dark; optional question panel answered by a local model | this repo, `plugins/explainer/` |
 
 ## Install
 
@@ -60,4 +60,4 @@ No plugin here sets a `version`. Claude Code then versions each plugin by its gi
 
 ## Checks
 
-`node scripts/check.mjs` builds every example of decide, visualize, visualize-interactive and explainer, runs explainer's regression tests (`scripts/explainer-tests/`), and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over.
+`node scripts/check.mjs` builds every example of decide, visualize, visualize-interactive and explainer, runs explainer's regression tests (`scripts/explainer-tests/`), and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over. The same holds for `clients.mjs`, which explainer's question panel copies from visualize-interactive into `scripts/lib/`.

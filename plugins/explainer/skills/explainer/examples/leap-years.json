@@ -10,7 +10,7 @@
    "id": "why",
    "q": "Why do we need them?",
    "color": "rose",
-   "summary": "<p>Earth takes 365.24219 days to go from one spring equinox to the next: 365 days plus <b>5 h 48 min 45 s</b>. A calendar of exactly 365 days loses that much every year, about <b>24 days per century</b>. After 754 years, July would fall in midwinter in the northern hemisphere.</p>",
+   "summary": "<p>A 365-day calendar falls behind the seasons by about <b>24 days per century</b>. Earth takes 365.24219 days from one spring equinox to the next: 365 days plus 5 h 48 min 45 s. After 754 years, July would fall in midwinter in the northern hemisphere.</p>",
    "depth": "<p>The year that matters for seasons is the <b>tropical year</b>: the time between spring equinoxes, 365.24219 days on average. It is slightly shorter than one orbit measured against the stars (about 365.256 days) because Earth's axis slowly wobbles.</p>",
    "pic": {
     "kind": "chart",
@@ -401,14 +401,52 @@
    "id": "rule",
    "q": "How does the rule work?",
    "color": "teal",
-   "summary": "<p>Three steps: a year divisible by <b>4</b> is a leap year, except years divisible by <b>100</b>, except years divisible by <b>400</b>. So 2000 was a leap year, 1900 wasn't, and 2100 won't be.</p>",
+   "summary": "<p><b>1900 was not a leap year</b>, even though it divides by 4. The rule has three steps: a year divisible by 4 is a leap year, except years divisible by 100, except years divisible by 400. That is the <b>Gregorian rule</b>.</p>",
    "depth": "<p>Over 400 years that gives 100 − 4 + 1 = <b>97 leap days</b>, an average year of <b>365.2425 days</b> against the true 365.24219. The Julian calendar used every fourth year (365.25 days). By 1582 the equinox had moved 9.8 days since 325, so Thursday 4 October 1582 was followed by Friday 15 October.</p>",
-   "pic": {
-    "kind": "custom",
-    "id": "years",
-    "label": "Every year divisible by 4 from 1880 to 2120 is a leap year except 1900 and 2100"
-   },
    "blocks": [
+    {
+     "trace": {
+      "label": "Four years run through the rule",
+      "cols": [
+       "Year",
+       "÷ 4",
+       "÷ 100",
+       "÷ 400",
+       "Leap year?"
+      ],
+      "mark": 1,
+      "rows": [
+       [
+        2024,
+        "yes",
+        "no",
+        "—",
+        "yes"
+       ],
+       [
+        1900,
+        "yes",
+        "yes",
+        "no",
+        "no"
+       ],
+       [
+        2000,
+        "yes",
+        "yes",
+        "yes",
+        "yes"
+       ],
+       [
+        2100,
+        "yes",
+        "yes",
+        "no",
+        "no"
+       ]
+      ]
+     }
+    },
     {
      "steps": [
       {
@@ -423,9 +461,15 @@
        "t": "…unless divisible by 400 → leap year after all",
        "sub": "1600, 2000, 2400"
       }
-     ]
+     ],
+     "level": "deep"
     }
-   ]
+   ],
+   "deepPic": {
+    "kind": "custom",
+    "id": "years",
+    "label": "Every year divisible by 4 from 1880 to 2120 is a leap year except 1900 and 2100"
+   }
   },
   {
    "id": "accuracy",
@@ -602,7 +646,7 @@
    "id": "left",
    "q": "What's still off?",
    "color": "orange",
-   "summary": "<p>A tiny leftover in the calendar, and a separate problem: <b>Earth's spin isn't steady</b>, so clocks needed their own fix, the leap second.</p>",
+   "summary": "<p>Two things are still off. The calendar keeps a tiny leftover error, and <b>Earth's spin isn't steady</b>, so clocks needed their own fix: the leap second.</p>",
    "depth": "<p>Leap days fix the calendar against Earth's orbit. Leap seconds fixed clocks against Earth's rotation. They are separate corrections for separate motions.</p>",
    "blocks": [
     {
@@ -643,6 +687,31 @@
   {
    "label": "Resolution 4 of the 27th CGPM (2022)",
    "url": "https://www.bipm.org/en/cgpm-2022/resolution-4"
+  }
+ ],
+ "move": "If you read one part, read “How does the rule work?”: three steps decide every year.",
+ "appendix": [
+  {
+   "id": "check",
+   "title": "Check yourself",
+   "blocks": [
+    {
+     "rows": [
+      {
+       "title": "Is 2100 a leap year? Decide before you open this.",
+       "body": "<p><b>No.</b> It divides by 4 and by 100 but not by 400, so it is skipped, like 1900.</p>"
+      },
+      {
+       "title": "With no leap days at all, roughly when would July fall in midwinter? Guess first.",
+       "body": "<p>After about <b>754 years</b>: the calendar slips about 24 days per century, and half a year is about 183 days.</p>"
+      },
+      {
+       "title": "Which calendar drifts faster, and by how much?",
+       "body": "<p>The Julian calendar: one day every 128 years, against one day in about 3,226 years for the Gregorian.</p>"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
