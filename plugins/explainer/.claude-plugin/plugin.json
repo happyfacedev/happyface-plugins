@@ -1,0 +1,5 @@
+{
+  "name": "explainer",
+  "description": "Explain a code change, a concept or a process as one readable page: four plain questions, a Summary / In depth switch, true pictures, the real diff collapsed per file, and light and dark themes.",
+  "author": { "name": "happyface" }
+}

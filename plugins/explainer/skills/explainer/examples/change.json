@@ -1,0 +1,68 @@
+{
+ "brand": { "name": "Example: per-user search cache", "sub": "A made-up change · {totals}" },
+ "answer": "Repeated searches now come back **from a per-user cache** for five minutes instead of hitting the search engine again, and **a failed search is no longer retried**.",
+ "sub1": "A small invented change that shows every part of a code-change explainer.",
+ "questions": [
+  { "id": "adds", "q": "What does it add?", "color": "teal",
+    "summary": "<p>When you run the same search twice within five minutes, the second answer is <b>instant</b>: it comes from a cache kept for you alone. Other people's searches never share your results.</p>",
+    "depth": "<p><code>handle()</code> asks <code>cached(user, query)</code> first and returns the hit. On a miss it calls <code>search()</code> once and stores the result with <code>remember()</code>. Entries are keyed by user and query and expire after <code>TTL_MS</code> (five minutes).</p>",
+    "pic": { "kind": "compare", "label": "Before and after for a repeated search",
+      "left": { "title": "Before", "color": "rose", "rows": [{ "t": "Every search hits the engine", "sub": "even an identical one a second later" }, { "t": "Failures retried 3 times", "sub": "slow when the engine is down" }] },
+      "right": { "title": "After", "color": "teal", "rows": [{ "t": "Repeat within 5 min: **instant**", "sub": "served from your own cache" }, { "t": "Failures fail fast", "sub": "no retry" }] } } },
+  { "id": "why", "q": "Why is it needed?", "color": "violet",
+    "summary": "<p>People often repeat a search after going back a page. Each repeat cost a full trip to the search engine.</p>",
+    "depth": "<p>The retry wrapper made outages worse: three attempts per request tripled the load on an engine that was already failing. The cache removes repeats; dropping the retry removes the amplification.</p>" },
+  { "id": "changed", "q": "What changed?", "color": "blue",
+    "summary": "<ul class='ticks'><li>A new per-user cache sits in front of search.</li><li>The search handler checks it first and fills it after.</li><li>The automatic retry is gone.</li></ul>",
+    "depth": "<p>Two changes in reading order: the cache and its use in the handler, then its test.</p>",
+    "pic": { "kind": "flow", "label": "How a search is answered now",
+      "steps": [{ "t": "Search request", "sub": "user + query", "color": "blue" }, { "t": "Cache", "sub": "≤ 5 min old?", "color": "teal" }, { "t": "Answer", "sub": "cached or fresh", "color": "blue" }],
+      "below": { "index": 1, "t": "Search engine", "sub": "only on a miss", "color": "violet", "dashed": true } },
+    "blocks": [
+     { "overview": true, "level": "shallow" },
+     { "pic": { "kind": "bars", "label": "Lines added and removed per change", "fromChanges": true }, "level": "deep" },
+     { "h3": "2 changes, in reading order", "level": "deep" },
+     { "changes": true, "level": "deep" }
+    ] },
+  { "id": "risks", "q": "What are the risks?", "color": "rose",
+    "summary": "<p>Results can be up to <b>five minutes old</b>. And because the retry is gone, a brief engine hiccup now shows an error instead of trying again.</p>",
+    "depth": "<p>The cache lives in memory, so it is per server and lost on restart; nothing bounds its size. The test covers a hit and the per-user separation, not expiry.</p>",
+    "blocks": [
+     { "items": [
+       { "chip": "medium", "tone": "orange", "t": "Stale results for up to five minutes", "sub": "Anyone searching for something that just changed." },
+       { "chip": "medium", "tone": "orange", "t": "No retry on a transient failure", "sub": "Users see an error a retry might have hidden." },
+       { "chip": "low", "tone": "teal", "t": "Memory grows with distinct searches", "sub": "No size limit; entries only expire when read." } ] },
+     { "h3": "What was checked", "level": "deep" },
+     { "checks": [
+       { "state": "passed", "t": "Unit test: a repeat search is served from the cache", "sub": "Also checks another user gets nothing." },
+       { "state": "not run", "t": "Expiry after five minutes", "sub": "No test advances the clock." } ], "level": "deep" },
+     { "h3": "Where to look first", "level": "deep" },
+     { "where": [
+       { "at": "src/search/cache.ts", "match": "Date.now() - hit.at > TTL_MS", "t": "Expiry is checked only on read, so old entries are never removed.", "change": "cache" },
+       { "at": "src/search/handler.ts", "match": "if (hit) return hit", "t": "The cache is consulted before the engine; a hit skips it entirely.", "change": "cache" } ], "level": "deep" },
+     { "h3": "Not covered by any check", "level": "deep" },
+     { "list": ["Behaviour under memory pressure.", "Several servers: each keeps its own cache."], "level": "deep" }
+    ] }
+ ],
+ "changes": [
+  { "id": "cache", "kind": "feature", "title": "Searches are cached per user", "short": "Per-user cache",
+    "what": "A new in-memory cache keyed by user and query; `handle()` reads it first and writes it after a miss. The retry wrapper is no longer used.",
+    "before": "Every search hit the engine, retried up to three times.",
+    "after": "A repeat within five minutes returns at once; misses search once.",
+    "why": "From the (invented) PR: repeated searches were the slowest request, and retries tripled load during outages.",
+    "risk": { "level": "medium", "t": "Results up to five minutes stale; no retry on transient errors." },
+    "files": ["src/search/**"],
+    "notes": [
+     { "file": "src/search/cache.ts", "match": "Date.now() - hit.at > TTL_MS", "t": "Expiry is only checked here, on read." },
+     { "file": "handler.ts", "match": "if (hit) return hit", "t": "A hit returns before the engine is called." },
+     { "file": "handler.ts", "match": "retry(3", "removed": true, "t": "The retry is gone: a failure now surfaces at once." } ] },
+  { "id": "tests", "kind": "tests", "title": "A test for cache hits per user", "short": "Cache test",
+    "what": "One test: the same user gets a cached result, another user does not.",
+    "before": "No test for search caching.",
+    "after": "Hits and per-user separation are tested.",
+    "files": ["test/*.test.ts"],
+    "notes": [ { "file": "test/cache.test.ts", "match": "toBeNull()", "t": "Another user must not see these results." } ] }
+ ],
+ "others": [ { "match": "CHANGELOG.md", "role": "docs", "note": "Release note." } ],
+ "appendix": [ { "id": "other", "title": "Other files", "level": "deep", "blocks": [ { "otherFiles": true } ] } ]
+}
