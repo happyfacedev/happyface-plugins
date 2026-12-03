@@ -1,5 +1,5 @@
 // explainer question panel, added by scripts/serve.mjs. A conversation on the right of the page:
-// point at any part (hover it and press Ask, or select words), ask, and a small local model answers
+// point at a block (hover it and press Ask) or select words, ask, and a small local model answers
 // from the page. Answers link back into the page; parts that were asked about carry a marker.
 (function () {
   const C = window.CHAT; if (!C || !window.EX) return;
@@ -9,10 +9,10 @@
   const WIDE = matchMedia("(min-width:1240px)"), TOUCH = matchMedia("(hover:none)").matches;
   let msgs = (C.saved.msgs || []).map(m => ({ ...m, done: true })), rev = C.saved.rev, ctx = null, running = null, unsaved = "";
 
-  // ---------- askable parts: the smallest meaningful piece under the pointer ----------
-  const PARTS = ["main>h1", ".move", ".status", "section.q>h2", ".lead>p", ".lead li", ".lead", ".prose>p", ".prose li", ".prose", ".item", "ol.steps>li", ".plain>li",
-    ".ovd>summary", ".ovp", ".ovba>div", ".ovf>div", ".howc>header", ".hows>li", ".howrest>li", ".chg>header", ".chg .body>p", ".ba>div", ".rows:not(.files)>details>summary", ".rows.files>details>summary", ".code tr.note", ".code tr:not(.gap)",
-    ".where>li", ".confirm>li", ".ask>li", ".budget", ".trace tbody tr", ".pb", ".fl", ".cmp", ".pic-chart", ".src>li", "section.q>:not(.dgroup):not(h2)", ".dbody>*"].join(",");
+  // ---------- askable parts: whole blocks only (a question's summary, a picture, a change, a list) ----------
+  // Finer points are asked by selecting words; hovering never splits a block into lines.
+  const PARTS = ["main>h1", ".lede", ".move", "section.q>.lead", ".dbody>.prose", ".pb", ".fl", ".cmp", ".pic-chart", ".trace", "section.q>svg", ".dbody>svg",
+    ".ovd", ".howc", ".howrest", "section.q>.items", ".dbody>.items", "section.q>.steps", ".dbody>.steps", ".chg", ".where", ".confirm", ".ask", ".budget", ".dbody>.plain", ".dbody>.rows", ".appendix .stack", ".src"].join(",");
   const partOf = n => { const p = n && n.closest && n.closest(PARTS); return p && main.contains(p) ? p : null; };
   // A part's words, the same way when it is described and when it is found again. A picture is its description.
   const picLabel = el => el.getAttribute("aria-label") || el.querySelector(":scope>svg[aria-label],:scope>[role=img][aria-label],:scope>[role=group][aria-label]")?.getAttribute("aria-label") || "";
@@ -20,9 +20,10 @@
   const qTitle = sec => sec ? squash(sec.querySelector("h2")?.textContent.replace(/^\d+/, "")) : "";
   // A part is described for the model in words, and remembered by place and text so its marker survives a rebuild.
   function describe(el, quote) {
-    const sec = el.closest("section.q"), chg = el.closest(".chg"), file = el.closest("details[data-path]"), row = el.closest(".code tr");
+    // A change appears three times (its row, its steps, its card); each is one part, named by the change.
+    const sec = el.closest("section.q"), chg = el.closest(".chg,.ovd,.howc"), file = el.closest("details[data-path]"), row = el.closest(".code tr");
     const qs = [...main.querySelectorAll("section.q:not(.appendix)")], qn = qs.indexOf(sec) + 1;
-    const cn = chg ? [...main.querySelectorAll(".chg")].indexOf(chg) + 1 : 0, ctitle = chg ? squash(chg.querySelector("h4")?.textContent) : "";
+    const cn = chg ? +squash(chg.querySelector(".n")?.textContent) || 0 : 0, ctitle = chg ? squash((chg.querySelector("h4") || chg.querySelector("b"))?.textContent) : "";
     const a = { q: sec?.id || "", c: chg ? chg.id : "", path: "", line: null, side: "n", text: "", label: "" };
     const where = [qn ? "Q" + qn : sec ? qTitle(sec) : "", cn ? "change " + cn : ""].filter(Boolean);
     let about;
@@ -35,13 +36,13 @@
       // Blocks inside a part (a path, its change, its note) are joined with " · ", not run together.
       const t = textOf(el);
       Object.assign(a, { path: file ? file.dataset.path : "", text: t.slice(0, 160) });
-      const kind = picLabel(el) ? "picture" : el.matches(".where>li") ? "where to look first" : el.closest(".dbody") ? "in depth" : "";
+      const kind = el.matches(".ovd") ? "summary" : el.matches(".howc") ? "how it works" : el.matches(".chg") ? "code" : picLabel(el) ? "picture" : el.matches(".where") ? "where to look first" : el.closest(".dbody") ? "in depth" : "";
       a.label = [...where, file ? file.dataset.path.split("/").pop() : kind].filter(Boolean).join(" · ") || "This page";
-      about = `"${t.slice(0, 400)}"`;
+      about = `"${t.slice(0, 600)}"`;
     }
     if (quote) about = `the words "${quote.slice(0, 300)}" in ${about}`;
     const context = [sec ? `question "${qTitle(sec)}"` : "", cn ? `change ${cn} "${ctitle}"` : ""].filter(Boolean).join(", ");
-    return { el, anchor: a, about: (context ? context + ": " : "") + about, quote: quote || "", snippet: quote || a.text };
+    return { el, anchor: a, about: (context ? context + ": " : "") + about, quote: quote || "", snippet: quote || (el === chg ? ctitle : a.text) };
   }
   // Finds a remembered part again; if it is folded away, the nearest thing that shows.
   function find(a) {
@@ -82,7 +83,8 @@
     h("header", { class: "ch-h" }, h("div", {}, h("b", {}, "Ask about this page"), h("small", {}, "Answers by " + C.helper + ", from this page")), clearB, closeB), list, form);
   const opener = h("button", { type: "button", class: "ch-open", "aria-controls": "chat" }, h("span", { "aria-hidden": "true" }, "?"), " Ask");
   const here = h("button", { type: "button", class: "ch-here", tabindex: "-1", "aria-hidden": "true" }, "Ask");
-  const selB = h("button", { type: "button", class: "ch-sel" }, "Ask about this");
+  // One Ask control, one look: the pill beside a hovered block and the one under selected words are the same button.
+  const selB = h("button", { type: "button", class: "ch-here ch-sel" }, "Ask");
   const marks = h("div", { class: "ch-marks" });
   document.body.append(panel, opener, selB);
   document.body.classList.add("has-chat");
@@ -194,7 +196,8 @@
       if (m.done) {
         const acts = h("div", { class: "ch-acts" }, s ? h("span", { class: "ch-src", style: `--tone:var(--c-${s[0]})` }, s[1]) : null);
         if (last && C.web && m.source !== "web" && !running) acts.append(h("button", { type: "button", class: "ch-mini", onclick: () => send(m.q, { web: true, anchor: m.anchor, about: m.about }) }, "Check the web"));
-        acts.append(h("button", { type: "button", class: "ch-mini", onclick: e => copyOut(m, e.currentTarget) }, "Ask the main agent"));
+        // One quiet action, on the latest answer only: hand it to the main agent when the small model is not enough.
+        if (last && !running) acts.append(h("button", { type: "button", class: "ch-mini ch-quiet", title: "Copies the question and answer to paste into your main chat", onclick: e => copyOut(m, e.currentTarget) }, "Copy for main chat"));
         art.append(acts);
       }
       return art;

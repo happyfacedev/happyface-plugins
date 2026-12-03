@@ -1,6 +1,6 @@
 # Ask mode: the page with a question panel
 
-`scripts/serve.mjs` builds the same page as `build.mjs` and serves it on this machine with a panel on the right. The reader points at any part (hover it and press **Ask**, or select words), asks, and a small headless model answers from the page and your background notes. Answers name their source (this page, general knowledge, not sure, or the web) and link back to the places they mention, and a marker shows where each question was asked. The conversation is saved beside the spec, so the page reopens with it.
+`scripts/serve.mjs` builds the same page as `build.mjs` and serves it on this machine with a panel on the right. The reader points at a block (a question's summary, a picture, a change, a list: hover it and press **Ask**) or selects words for anything finer, asks, and a small headless model answers from the page and your background notes. Answers name their source (this page, general knowledge, not sure, or the web) and link back to the places they mention, and a marker shows where each question was asked. The conversation is saved beside the spec, so the page reopens with it.
 
 Use it when the user asks for an interactive page, wants to ask about parts of it, or reopens one. Otherwise build the plain page.
 
