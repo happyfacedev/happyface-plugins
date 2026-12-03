@@ -9,6 +9,7 @@ The Claude Code marketplace for happyface. Add it once; every plugin listed here
 | `decide` | `decide@happyface` | Make decisions on a visual page, one at a time, by seeing what the change is about and what each option means | this repo, `plugins/decide/` |
 | `visualize` | `visualize@happyface` | Understand a concept as a visual storyboard, or a code change as a brief: what it does, its real code, where to look, every file | this repo, `plugins/visualize/` |
 | `visualize-interactive` | `visualize-interactive@happyface` | The same pages, where you click any part, a line of code included, and a small locked-down model answers | this repo, `plugins/visualize-interactive/` |
+| `explainer` | `explainer@happyface` | Explain a code change, a concept or a process as one readable page: four plain questions, Summary or In depth, the real diff collapsed per file, light and dark | this repo, `plugins/explainer/` |
 
 ## Install
 
@@ -21,6 +22,7 @@ In Claude Code:
 /plugin install decide@happyface
 /plugin install visualize@happyface
 /plugin install visualize-interactive@happyface
+/plugin install explainer@happyface
 ```
 
 **Turn on auto-update once:** `/plugin` > Marketplaces > happyface > enable auto-update. Claude Code leaves it off for every marketplace that isn't Anthropic's, and a marketplace can't switch it on for you. With it on, Claude Code checks for new commits in the background after each session starts. Without it, run `/plugin marketplace update happyface`.
@@ -33,7 +35,7 @@ The same marketplace works in both:
 
 ```sh
 codex plugin marketplace add happyfacedev/happyface-plugins
-codex plugin add flutter@happyface     # also spec, decide, visualize and visualize-interactive
+codex plugin add flutter@happyface     # also spec, decide, visualize, visualize-interactive and explainer
 
 copilot plugin marketplace add happyfacedev/happyface-plugins
 copilot plugin install flutter@happyface
@@ -58,4 +60,4 @@ No plugin here sets a `version`. Claude Code then versions each plugin by its gi
 
 ## Checks
 
-`node scripts/check.mjs` builds every example of decide, visualize and visualize-interactive and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over.
+`node scripts/check.mjs` builds every example of decide, visualize, visualize-interactive and explainer and fails on any error or warning. It also confirms that visualize and visualize-interactive hold identical copies of the files they share (`change.mjs`, `change.js`, `change.css`, `change-format.md` and the change example): each plugin installs on its own, so a shared file lives in both. Edit one copy, then copy it over.

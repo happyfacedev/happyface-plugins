@@ -1,0 +1,59 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1a2b3c4..5d6e7f8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,4 @@
+ # Changelog
+ 
++- Search results are cached per user for five minutes.
+ ## 1.4.0
+diff --git a/src/search/cache.ts b/src/search/cache.ts
+new file mode 100644
+index 0000000..9a8b7c6
+--- /dev/null
++++ b/src/search/cache.ts
+@@ -0,0 +1,13 @@
++// Results per user, kept for five minutes.
++const TTL_MS = 5 * 60_000
++const entries = new Map<string, { at: number; results: string[] }>()
++
++export function cached(user: string, query: string): string[] | null {
++  const hit = entries.get(`${user}:${query}`)
++  if (!hit || Date.now() - hit.at > TTL_MS) return null
++  return hit.results
++}
++
++export function remember(user: string, query: string, results: string[]): void {
++  entries.set(`${user}:${query}`, { at: Date.now(), results })
++}
+diff --git a/src/search/handler.ts b/src/search/handler.ts
+index 2c3d4e5..6f7a8b9 100644
+--- a/src/search/handler.ts
++++ b/src/search/handler.ts
+@@ -1,8 +1,12 @@
+ import { search } from './engine'
++import { cached, remember } from './cache'
+ 
+ export async function handle(user: string, query: string) {
+-  const results = await retry(3, () => search(query))
++  const hit = cached(user, query)
++  if (hit) return hit
++  const results = await search(query)
++  remember(user, query, results)
+   return results
+ }
+ 
+ async function retry<T>(n: number, f: () => Promise<T>): Promise<T> {
+diff --git a/test/cache.test.ts b/test/cache.test.ts
+new file mode 100644
+index 0000000..0b1c2d3
+--- /dev/null
++++ b/test/cache.test.ts
+@@ -0,0 +1,7 @@
++import { cached, remember } from '../src/search/cache'
++
++test('a second search by the same user is served from the cache', () => {
++  remember('ana', 'tide', ['a', 'b'])
++  expect(cached('ana', 'tide')).toEqual(['a', 'b'])
++  expect(cached('ben', 'tide')).toBeNull()
++})

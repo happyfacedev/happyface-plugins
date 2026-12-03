@@ -1,0 +1,647 @@
+{
+ "brand": {
+  "name": "Why Leap Years Exist",
+  "sub": "Calendars · numbers computed from the tropical year"
+ },
+ "answer": "A year is about **365.24219 days**, not 365. Leap days put back the missing quarter day, and the Gregorian rule skips three of them every 400 years, so the calendar drifts **only one day in about 3,226 years**.",
+ "sub1": "Every number here is computed from one constant: the mean tropical year.",
+ "questions": [
+  {
+   "id": "why",
+   "q": "Why do we need them?",
+   "color": "rose",
+   "summary": "<p>Earth takes 365.24219 days to go from one spring equinox to the next: 365 days plus <b>5 h 48 min 45 s</b>. A calendar of exactly 365 days loses that much every year, about <b>24 days per century</b>. After 754 years, July would fall in midwinter in the northern hemisphere.</p>",
+   "depth": "<p>The year that matters for seasons is the <b>tropical year</b>: the time between spring equinoxes, 365.24219 days on average. It is slightly shorter than one orbit measured against the stars (about 365.256 days) because Earth's axis slowly wobbles.</p>",
+   "pic": {
+    "kind": "chart",
+    "label": "Drift of a 365-day calendar over 800 years",
+    "x": [
+     0,
+     800
+    ],
+    "y": [
+     0,
+     200
+    ],
+    "xticks": [
+     0,
+     200,
+     400,
+     600,
+     800
+    ],
+    "yticks": [
+     0,
+     60,
+     120,
+     180
+    ],
+    "xlabel": "years with no leap days",
+    "ylabel": "days the calendar runs ahead of the seasons",
+    "series": [
+     {
+      "pts": [
+       [
+        0,
+        0
+       ],
+       [
+        10,
+        2.42
+       ],
+       [
+        20,
+        4.84
+       ],
+       [
+        30,
+        7.27
+       ],
+       [
+        40,
+        9.69
+       ],
+       [
+        50,
+        12.11
+       ],
+       [
+        60,
+        14.53
+       ],
+       [
+        70,
+        16.95
+       ],
+       [
+        80,
+        19.38
+       ],
+       [
+        90,
+        21.8
+       ],
+       [
+        100,
+        24.22
+       ],
+       [
+        110,
+        26.64
+       ],
+       [
+        120,
+        29.06
+       ],
+       [
+        130,
+        31.48
+       ],
+       [
+        140,
+        33.91
+       ],
+       [
+        150,
+        36.33
+       ],
+       [
+        160,
+        38.75
+       ],
+       [
+        170,
+        41.17
+       ],
+       [
+        180,
+        43.59
+       ],
+       [
+        190,
+        46.02
+       ],
+       [
+        200,
+        48.44
+       ],
+       [
+        210,
+        50.86
+       ],
+       [
+        220,
+        53.28
+       ],
+       [
+        230,
+        55.7
+       ],
+       [
+        240,
+        58.13
+       ],
+       [
+        250,
+        60.55
+       ],
+       [
+        260,
+        62.97
+       ],
+       [
+        270,
+        65.39
+       ],
+       [
+        280,
+        67.81
+       ],
+       [
+        290,
+        70.24
+       ],
+       [
+        300,
+        72.66
+       ],
+       [
+        310,
+        75.08
+       ],
+       [
+        320,
+        77.5
+       ],
+       [
+        330,
+        79.92
+       ],
+       [
+        340,
+        82.34
+       ],
+       [
+        350,
+        84.77
+       ],
+       [
+        360,
+        87.19
+       ],
+       [
+        370,
+        89.61
+       ],
+       [
+        380,
+        92.03
+       ],
+       [
+        390,
+        94.45
+       ],
+       [
+        400,
+        96.88
+       ],
+       [
+        410,
+        99.3
+       ],
+       [
+        420,
+        101.72
+       ],
+       [
+        430,
+        104.14
+       ],
+       [
+        440,
+        106.56
+       ],
+       [
+        450,
+        108.99
+       ],
+       [
+        460,
+        111.41
+       ],
+       [
+        470,
+        113.83
+       ],
+       [
+        480,
+        116.25
+       ],
+       [
+        490,
+        118.67
+       ],
+       [
+        500,
+        121.09
+       ],
+       [
+        510,
+        123.52
+       ],
+       [
+        520,
+        125.94
+       ],
+       [
+        530,
+        128.36
+       ],
+       [
+        540,
+        130.78
+       ],
+       [
+        550,
+        133.2
+       ],
+       [
+        560,
+        135.63
+       ],
+       [
+        570,
+        138.05
+       ],
+       [
+        580,
+        140.47
+       ],
+       [
+        590,
+        142.89
+       ],
+       [
+        600,
+        145.31
+       ],
+       [
+        610,
+        147.74
+       ],
+       [
+        620,
+        150.16
+       ],
+       [
+        630,
+        152.58
+       ],
+       [
+        640,
+        155
+       ],
+       [
+        650,
+        157.42
+       ],
+       [
+        660,
+        159.85
+       ],
+       [
+        670,
+        162.27
+       ],
+       [
+        680,
+        164.69
+       ],
+       [
+        690,
+        167.11
+       ],
+       [
+        700,
+        169.53
+       ],
+       [
+        710,
+        171.95
+       ],
+       [
+        720,
+        174.38
+       ],
+       [
+        730,
+        176.8
+       ],
+       [
+        740,
+        179.22
+       ],
+       [
+        750,
+        181.64
+       ],
+       [
+        760,
+        184.06
+       ],
+       [
+        770,
+        186.49
+       ],
+       [
+        780,
+        188.91
+       ],
+       [
+        790,
+        191.33
+       ],
+       [
+        800,
+        193.75
+       ]
+      ],
+      "color": "rose",
+      "label": "365-day calendar",
+      "at": [
+       300,
+       72.66
+      ],
+      "dx": -8,
+      "dy": -10,
+      "anchor": "end"
+     }
+    ],
+    "vlines": [
+     {
+      "x": 754,
+      "label": "754 years: July falls in midwinter",
+      "color": "rose",
+      "anchor": "end"
+     }
+    ],
+    "dots": [
+     {
+      "x": 100,
+      "y": 24.22,
+      "color": "rose",
+      "label": "24 days per century",
+      "dx": 12,
+      "dy": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "rule",
+   "q": "How does the rule work?",
+   "color": "teal",
+   "summary": "<p>Three steps: a year divisible by <b>4</b> is a leap year, except years divisible by <b>100</b>, except years divisible by <b>400</b>. So 2000 was a leap year, 1900 wasn't, and 2100 won't be.</p>",
+   "depth": "<p>Over 400 years that gives 100 − 4 + 1 = <b>97 leap days</b>, an average year of <b>365.2425 days</b> against the true 365.24219. The Julian calendar used every fourth year (365.25 days). By 1582 the equinox had moved 9.8 days since 325, so Thursday 4 October 1582 was followed by Friday 15 October.</p>",
+   "pic": {
+    "kind": "custom",
+    "id": "years"
+   },
+   "blocks": [
+    {
+     "steps": [
+      {
+       "t": "Divisible by 4 → leap year",
+       "sub": "2024, 2028, 2032…"
+      },
+      {
+       "t": "…unless divisible by 100 → not a leap year",
+       "sub": "1700, 1800, 1900, 2100"
+      },
+      {
+       "t": "…unless divisible by 400 → leap year after all",
+       "sub": "1600, 2000, 2400"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "accuracy",
+   "q": "How accurate is it?",
+   "color": "violet",
+   "summary": "<p>Very. The Gregorian calendar is off by one day every <b>3,226 years</b>. The Julian calendar it replaced was off by one day every 128 years.</p>",
+   "depth": "<p>Simulated year by year against the tropical year, after 2,000 years the Julian calendar has fallen 15.62 days behind and the Gregorian 0.62 days.</p>",
+   "pic": {
+    "kind": "chart",
+    "label": "Drift over 2000 years, Julian against Gregorian",
+    "x": [
+     0,
+     2000
+    ],
+    "y": [
+     0,
+     18
+    ],
+    "xticks": [
+     0,
+     400,
+     800,
+     1200,
+     1600,
+     2000
+    ],
+    "yticks": [
+     0,
+     5,
+     10,
+     15
+    ],
+    "xlabel": "years since the calendar started",
+    "ylabel": "days behind the seasons",
+    "series": [
+     {
+      "pts": [
+       [
+        0,
+        0
+       ],
+       [
+        100,
+        0.78
+       ],
+       [
+        200,
+        1.56
+       ],
+       [
+        300,
+        2.34
+       ],
+       [
+        400,
+        3.12
+       ],
+       [
+        500,
+        3.91
+       ],
+       [
+        600,
+        4.69
+       ],
+       [
+        700,
+        5.47
+       ],
+       [
+        800,
+        6.25
+       ],
+       [
+        900,
+        7.03
+       ],
+       [
+        1000,
+        7.81
+       ],
+       [
+        1100,
+        8.59
+       ],
+       [
+        1200,
+        9.37
+       ],
+       [
+        1300,
+        10.15
+       ],
+       [
+        1400,
+        10.93
+       ],
+       [
+        1500,
+        11.72
+       ],
+       [
+        1600,
+        12.5
+       ],
+       [
+        1700,
+        13.28
+       ],
+       [
+        1800,
+        14.06
+       ],
+       [
+        1900,
+        14.84
+       ],
+       [
+        2000,
+        15.62
+       ]
+      ],
+      "color": "orange",
+      "label": "Julian: 15.62 days",
+      "at": [
+       2000,
+       15.62
+      ],
+      "dx": -8,
+      "dy": -12,
+      "anchor": "end"
+     },
+     {
+      "pts": [
+       [
+        0,
+        0
+       ],
+       [
+        400,
+        0.12
+       ],
+       [
+        800,
+        0.25
+       ],
+       [
+        1200,
+        0.37
+       ],
+       [
+        1600,
+        0.5
+       ],
+       [
+        2000,
+        0.62
+       ]
+      ],
+      "color": "teal",
+      "label": "Gregorian: 0.62 days",
+      "at": [
+       2000,
+       0.62
+      ],
+      "dx": -8,
+      "dy": -12,
+      "anchor": "end"
+     }
+    ]
+   }
+  },
+  {
+   "id": "left",
+   "q": "What's still off?",
+   "color": "orange",
+   "summary": "<p>A tiny leftover in the calendar, and a separate problem: <b>Earth's spin isn't steady</b>, so clocks needed their own fix, the leap second.</p>",
+   "depth": "<p>Leap days fix the calendar against Earth's orbit. Leap seconds fixed clocks against Earth's rotation. They are separate corrections for separate motions.</p>",
+   "blocks": [
+    {
+     "items": [
+      {
+       "chip": "Calendar",
+       "tone": "orange",
+       "t": "About 0.00031 days too long per year",
+       "sub": "Proposals to skip a leap year in 4000 exist; none is official."
+      },
+      {
+       "chip": "Clocks",
+       "tone": "violet",
+       "t": "27 leap seconds added since 1972",
+       "sub": "The last on 31 December 2016."
+      },
+      {
+       "chip": "Ending",
+       "tone": "teal",
+       "t": "Leap seconds are being phased out by 2035",
+       "sub": "Decided by the General Conference on Weights and Measures in 2022."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checked": "Computed from the mean tropical year (365.24219 days): 400-year averages, drift simulated year by year.",
+ "sources": [
+  {
+   "label": "Tropical year — Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Tropical_year"
+  },
+  {
+   "label": "Gregorian calendar — Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Gregorian_calendar"
+  },
+  {
+   "label": "Resolution 4 of the 27th CGPM (2022)",
+   "url": "https://www.bipm.org/en/cgpm-2022/resolution-4"
+  }
+ ]
+}

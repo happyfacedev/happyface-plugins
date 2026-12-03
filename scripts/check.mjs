@@ -12,6 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const V = join(root, 'plugins/visualize/skills/visualize');
 const I = join(root, 'plugins/visualize-interactive/skills/visualize-interactive');
 const D = join(root, 'plugins/decide/skills/decide');
+const E = join(root, 'plugins/explainer/skills/explainer');
 const SHARED = ['scripts/change.mjs', 'assets/change.js', 'assets/change.css', 'references/change-format.md', 'references/example-change.json', 'references/example-change.diff'];
 let failed = 0;
 
@@ -36,6 +37,8 @@ run('visualize change brief', [join(V, 'scripts/build.mjs'), join(V, 'references
 run('interactive storyboard', [join(I, 'scripts/serve.mjs'), join(I, 'references/example.json'), '--check']);
 run('interactive custom pictures', [join(I, 'scripts/serve.mjs'), join(I, 'references/example-riemann.json'), join(I, 'references/example-riemann.js'), '--background', join(I, 'references/example-riemann-background.md'), '--check']);
 run('interactive change brief', [join(I, 'scripts/serve.mjs'), join(I, 'references/example-change.json'), '--diff', join(I, 'references/example-change.diff'), '--check']);
+run('explainer concept', [join(E, 'scripts/build.mjs'), join(E, 'examples/leap-years.json'), join(out, 'explainer-leap.html'), '--custom', join(E, 'examples/leap-years.js')]);
+run('explainer code change', [join(E, 'scripts/build.mjs'), join(E, 'examples/change.json'), join(out, 'explainer-change.html'), '--diff', join(E, 'examples/change.diff')]);
 rmSync(out, { recursive: true, force: true });
 
 console.log(failed ? `${failed} check(s) failed.` : 'All checks passed.');

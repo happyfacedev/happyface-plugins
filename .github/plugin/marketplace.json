@@ -29,6 +29,11 @@
       "name": "visualize-interactive",
       "source": "./plugins/visualize-interactive",
       "description": "A storyboard or change brief you can question: click any part, a line of code included, and a small, locked-down model answers from checked notes."
+    },
+    {
+      "name": "explainer",
+      "source": "./plugins/explainer",
+      "description": "Explain a code change, a concept or a process as one readable page: four plain questions, a Summary / In depth switch, true pictures, the real diff collapsed per file, and light and dark themes."
     }
   ]
 }
